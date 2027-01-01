@@ -172,10 +172,10 @@ class ReleaseDocs(unittest.TestCase):
         core = self.root / "core"
         core.mkdir()
         bundled = CONFIG["versions"]["bundled_tbccl"]
-        (core / "compatibility.json").write_text(json.dumps({"project": "tbccl", "package": {"development_version": bundled, "public_version": bundled}}))
+        (core / "compatibility.json").write_text(json.dumps({"project": "boltccl", "package": {"development_version": bundled, "public_version": bundled}}))
         code, out = self.run_checker("--tbccl-root", str(core))
         self.assertEqual(code, 0, out)
-        (core / "compatibility.json").write_text(json.dumps({"project": "tbccl", "package": {"development_version": "9.9.9", "public_version": "9.9.9"}}))
+        (core / "compatibility.json").write_text(json.dumps({"project": "boltccl", "package": {"development_version": "9.9.9", "public_version": "9.9.9"}}))
         self.assertFails(f"bundles TBCCL {bundled} but the TBCCL checkout is 9.9.9", "--tbccl-root", str(core))
 
     @unittest.skipUnless("bundled_tbccl" in CONFIG.get("versions", {}), "TBCCL itself bundles nothing")
@@ -212,7 +212,7 @@ class ReleaseDocs(unittest.TestCase):
     @unittest.skipUnless(IS_EXO, "only exo-tbccl has a pinned older wheel")
     def test_a_manual_wheel_command_with_the_older_wheel_fails(self):
         pinned, current = CONFIG["versions"]["fork_extra_wheel"], CURRENT
-        self.edit("README.md", f"exo_tbccl-{current}-cp313-cp313-manylinux", f"exo_tbccl-{pinned}-cp313-cp313-manylinux", 1)
+        self.edit("README.md", f"exo_boltccl-{current}-cp313-cp313-manylinux", f"exo_boltccl-{pinned}-cp313-cp313-manylinux", 1)
         self.assertFails(f"archive or wheel name says {pinned}; expected {current}")
 
 

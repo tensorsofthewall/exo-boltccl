@@ -1,10 +1,10 @@
-# Contributing to exo-tbccl
+# Contributing to exo-boltccl
 
 Thank you for contributing. This document describes how to set up, test and submit changes. Technical rules for the code base are in `AGENTS.md`.
 
 ## Development setup
 
-You need Python >= 3.13, an exo checkout with its virtual environment, and an installed TBCCL package 0.6.0 or newer (C ABI 1, wire protocol 4; a release archive works). Use `uv`. A C compiler builds the native extension.
+You need Python >= 3.13, an exo checkout with its virtual environment, and an installed BoltCCL package 0.8.0 or newer (C ABI 1, wire protocol 4; a release archive works). Use `uv`. A C compiler builds the native extension.
 
 ## Building and testing
 
@@ -52,7 +52,7 @@ User-visible changes update the relevant documentation (`README.md` and `docs/`)
 
 ## Compatibility requirements
 
-- **TBCCL:** links only the C ABI v1 of an installed TBCCL package; no C++ headers, no private symbols.
+- **TBCCL:** links only the C ABI v1 of an installed BoltCCL package; no C++ headers, no private symbols.
 - **exo:** the integration follows the PipelineComm interface of the exo version it was validated against (see `README.md`).
 - **Opt-in fast paths** stay off by default; changing a default needs the same evidence as a new feature.
 
@@ -69,7 +69,7 @@ and use `AI-Validated-By: <tool>` only when the tool itself ran and recorded the
 
 ## License of contributions
 
-exo-tbccl is licensed under the Apache License, Version 2.0. By submitting a contribution you agree that it is licensed under the same terms (Apache-2.0, section 5), and you confirm that you have the right to submit it. Do not submit code you did not write unless its license is compatible with Apache-2.0 and you say where it came from.
+exo-boltccl is licensed under the Apache License, Version 2.0. By submitting a contribution you agree that it is licensed under the same terms (Apache-2.0, section 5), and you confirm that you have the right to submit it. Do not submit code you did not write unless its license is compatible with Apache-2.0 and you say where it came from.
 
 ## Reporting problems
 

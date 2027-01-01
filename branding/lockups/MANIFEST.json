@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "generator": "branding/tools/build_lockups.py",
-  "command": "python3 branding/tools/build_lockups.py --project exo-tbccl",
+  "command": "python3 branding/tools/build_lockups.py --project exo-boltccl",
   "tools": {
     "uharfbuzz": "0.56.3",
     "fonttools": "4.67.0"
@@ -26,7 +26,7 @@
     "modified": false
   },
   "projects": {
-    "exo-tbccl": {
+    "exo-boltccl": {
       "accent": {
         "light": "#026E2B",
         "dark": "#58D68D"
@@ -34,17 +34,17 @@
     }
   },
   "files": {
-    "exo-tbccl-compact-dark.svg": "293a153115b9f6d04215ceb643ca6e1dd09760770cfaf9786b9fc26b2b40fd6e",
-    "exo-tbccl-compact-light.svg": "bb441428bce534318f36a2a86a3c003318fb07df6d8db4a8c05004ff03bd6718",
-    "exo-tbccl-compact-mono-black.svg": "43ec40a972be1cf671835f087a970345f5a314b84b877f166ded418f10dce8d1",
-    "exo-tbccl-compact-mono-white.svg": "ccf606518982674f4785a041ca34451e6bade9b9b09284f6aac0425cbc18f9a0",
-    "exo-tbccl-horizontal-dark.svg": "f8542f77a94d9fa253015518300616a03a0a1f1894234e60f209a94786dd3b1a",
-    "exo-tbccl-horizontal-light.svg": "fbc85f0d97b88b5c51df0778fe4057132e16a6331675750ad9d23ccbd21ece74",
-    "exo-tbccl-horizontal-mono-black.svg": "ef07634ebbcad9a6b768ec52842cafaa9a149bdbddeff754c763e9b19b16e541",
-    "exo-tbccl-horizontal-mono-white.svg": "0aac834f4f80e7100b6ffb077d8479a492d40da33e2fcafaa465a7a258b29057",
-    "exo-tbccl-stacked-dark.svg": "632f014acb390c8bcadd66816c75a6c14cbda27a319dc6012824bd24b0935840",
-    "exo-tbccl-stacked-light.svg": "ff3cf3105c75a7f490d837a4f1810b3039da135f9bcff6fe914d320d61fb5d91",
-    "exo-tbccl-stacked-mono-black.svg": "38b15a43aa2003e1def268a936b88006596fe21272e92f1a303070ee4a94f28d",
-    "exo-tbccl-stacked-mono-white.svg": "487b71e0e96081bc8cc12406d8624f9601cf23e6ed2c9b8800397c30bbc60ee8"
+    "exo-boltccl-compact-dark.svg": "8d9b1aeb49765197cf011817181d61f8bd84751c962a8c39121181ae79a697d5",
+    "exo-boltccl-compact-light.svg": "50c4a41b0e9f9a3c5f846d1ab7de62eac61070759954e8b208513d3cc4bbbab0",
+    "exo-boltccl-compact-mono-black.svg": "4f4a1fe81462df6c84d59ec4bbf0fe61523ebb88247edb0f676f94f22842a536",
+    "exo-boltccl-compact-mono-white.svg": "65cf81c804261efecc6943a0dd615d9e86a29232a8dd9e6d9ecf2c69ffb47fb0",
+    "exo-boltccl-horizontal-dark.svg": "e5f6c6cf8d37f4c9ecb162fcf86c22e58d006c5fb73d819fe7d911fb4517f74d",
+    "exo-boltccl-horizontal-light.svg": "3638f16f0785af7bfbbdf1fc9ea015204078a2a77b1cd4e77d869dfe093cf923",
+    "exo-boltccl-horizontal-mono-black.svg": "4d123296a4680e6cddfa1816833f3faf0db168fd8ffb2e2d2e26d27c71b4837e",
+    "exo-boltccl-horizontal-mono-white.svg": "df8143b93b97b3ac037f00ee63a4e7cba780a080d20ed14c5928cf00b9347965",
+    "exo-boltccl-stacked-dark.svg": "1f54c2ea4a3a00c777c61097547638c03167fd5705f32105cafc1d78b8cef87d",
+    "exo-boltccl-stacked-light.svg": "84e2e066394397788a4e39719f2e26e458be5cc57ac814afe1dfdf38efbc3033",
+    "exo-boltccl-stacked-mono-black.svg": "ddf126c6f0a13fdb0f71d6756abceb3259e815de47ca632acb13f73c1e9cc89a",
+    "exo-boltccl-stacked-mono-white.svg": "66c1b1ef332420647e34956f95340f9554525232e38fe551d6c6cbac01eda19a"
   }
 }

@@ -1,4 +1,8 @@
-"""exo-tbccl: TBCCL as a heterogeneous pipeline data plane for exo (no PyTorch, no MLX C++ internals)."""
+"""Exo-BoltCCL (formerly exo-tbccl): BoltCCL as a heterogeneous pipeline data plane for exo (no PyTorch, no MLX C++ internals)."""
+
+from . import _migration
+
+_migration.check()  # the renamed distribution must not be installed next to this one
 
 from . import errors
 from .errors import (
@@ -10,7 +14,14 @@ from .errors import (
     TbcclUnsupportedError,
 )
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
+
+
+def core_info() -> dict:
+    """Which compiled core was loaded (``core``: ``native`` or ``tcp``; ``module``; ``selection``: why). Raises ImportError when no core can be loaded."""
+    from . import _loader
+
+    return {"core": _loader.core_flavour, "module": _loader.core_module, "selection": _loader.core_selection}
 
 
 def is_available() -> tuple[bool, str]:
@@ -33,6 +44,7 @@ __all__ = [
     "TbcclTimeoutError",
     "TbcclTransportError",
     "TbcclUnsupportedError",
+    "core_info",
     "errors",
     "is_available",
     "__version__",

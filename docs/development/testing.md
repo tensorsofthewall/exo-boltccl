@@ -40,7 +40,7 @@ You do not need a GPU, a Mac, Thunderbolt hardware or an Exo cluster to contribu
 | Tier | Needs | Commands | Covers |
 |---|---|---|---|
 | Documentation only | Python 3 | `make docs`, `make docs-linkcheck`, `python tools/check_compatibility_manifest.py`, `python tools/check_doc_commands.py`, `python tools/check_release_docs.py` | links, build, commands named in the docs, version facts |
-| Unit and loopback | exo's environment (MLX), a built exo-tbccl | `<exo venv>/bin/python -m pytest -q -p no:asyncio tests` | the communicator, the bridge and lifecycle, one process per rank on `127.0.0.1` |
+| Unit and loopback | exo's environment (MLX), a built exo-boltccl | `<exo venv>/bin/python -m pytest -q -p no:asyncio tests` | the communicator, the bridge and lifecycle, one process per rank on `127.0.0.1` |
 | Docs gates | the same | `tests/test_docs_consistency.py` | environment variables, versions and independence match the docs |
 | Platform device | Linux with CUDA, or an Apple-silicon Mac | the same suite (device tests skip elsewhere) | CUDA-managed and Metal arrays through the bridge |
 | Two hosts | two machines, a direct link and a local model | `examples/link_probe.py`, `examples/two_host_fastpath.py`; opt-in; read the link's PCIe error counters before and after | real-link behavior |

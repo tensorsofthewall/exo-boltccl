@@ -376,6 +376,17 @@ class TbcclPipelineComm:
                 exc.add_note(note)
             raise
 
+    def _reject_collective(self, op: str, exc: BaseException) -> None:
+        """This rank refuses a collective on its own arguments before libtbccl hears of it, so the peers would pair their copy of it with this rank's next
+        operation. Aborting the group makes the refusal terminal on every rank, as libtbccl's own rejection of a collective is. Never raises (the caller
+        re-raises the original error); a one-rank group has no peer to desynchronise."""
+        if self._size < 2:
+            return
+        try:
+            self._comm.abort(f"{op} rejected on rank {self._rank}: {exc}")  # pyright: ignore[reportAttributeAccessIssue]
+        except BaseException:  # noqa: BLE001 - the refusal being reported is the error that matters
+            pass
+
     def _abort_for_abandon(self, reason: str) -> None:
         self._comm.abort(reason)  # pyright: ignore[reportAttributeAccessIssue]
 
@@ -432,11 +443,16 @@ class TbcclPipelineComm:
         self._gather_key = key
         mx.eval(dest)
         as_host = self._managed_as_host(True, True, array)
-        sb = borrow(array, self.stats, managed_as_host=as_host, view_on_cpu=self._view_cpu)
+        try:
+            sb = borrow(array, self.stats, managed_as_host=as_host, view_on_cpu=self._view_cpu)
+        except TbcclError as e:
+            self._reject_collective("all_gather", e)
+            raise
         try:
             rb = borrow(dest, self.stats, writable=True, managed_as_host=as_host, view_on_cpu=self._view_cpu)
-        except TbcclError:
+        except TbcclError as e:
             sb.release()
+            self._reject_collective("all_gather", e)
             raise
         self._trace("all_gather", None, sb)
         act = self._act

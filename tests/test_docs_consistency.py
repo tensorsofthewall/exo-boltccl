@@ -98,10 +98,10 @@ def test_documented_wheel_urls_name_the_current_release():
     version = manifest["package"]["development_version"]
     for name in (("README.md",), ("docs", "getting-started", "install.md")):
         text = _read(*name)
-        urls = re.findall(r"https://github\.com/tensorsofthewall/exo-tbccl/releases/download/\S+?\.whl", text)
+        urls = re.findall(r"https://github\.com/tensorsofthewall/exo-boltccl/releases/download/\S+?\.whl", text)
         assert len(urls) >= 2, name
         for url in urls:
-            assert f"/download/v{version}/exo_tbccl-{version}-cp313-cp313-" in url, url
+            assert f"/download/v{version}/exo_boltccl-{version}-cp313-cp313-" in url, url
         assert any("manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl" in u for u in urls)
         assert any("macosx_14_0_arm64.whl" in u for u in urls)
 
@@ -110,7 +110,7 @@ def test_install_commands_default_to_the_extra_and_keep_the_legacy_wheel_path():
     for name in (("README.md",), ("docs", "getting-started", "install.md")):
         text = _read(*name)
         assert "<exo venv>" not in text, name
-        wheel_lines = [ln for ln in text.splitlines() if "uv pip install" in ln and "exo_tbccl-" in ln]
+        wheel_lines = [ln for ln in text.splitlines() if "uv pip install" in ln and "exo_boltccl-" in ln]
         assert wheel_lines
         for ln in wheel_lines:
             assert "--no-deps" in ln and "--python .venv/bin/python" in ln, ln

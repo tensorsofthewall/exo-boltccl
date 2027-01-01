@@ -1,4 +1,4 @@
-"""Inspect a built exo-tbccl wheel WITHOUT importing it.
+"""Inspect a built exo-boltccl wheel WITHOUT importing it.
 
     python tools/inspect_wheel.py dist/exo_tbccl-*.whl [--json OUT] [--allow-local-platform]
 
@@ -80,13 +80,21 @@ def main():
             if private:
                 problems.append(f"{n} contains private or build paths: {sorted(set(x.decode() for x in private))}")
     exts = [n for n in names if re.match(MODULE + r"/_native\..*\.(so|pyd)$", n)]
+    native_exts = [n for n in names if re.match(MODULE + r"/_native_rdma\..*\.(so|pyd)$", n)]
     if len(exts) != 1:
-        problems.append(f"expected exactly one compiled extension {MODULE}/_native.*, found {exts}")
-    else:
-        import tempfile
+        problems.append(f"expected exactly one TCP-only compiled extension {MODULE}/_native.*, found {exts}")
+    if len(native_exts) > 1:
+        problems.append(f"expected at most one native compiled extension {MODULE}/_native_rdma.*, found {native_exts}")
+    if not {"exo_tbccl/_loader.py", "exo_tbccl/_migration.py"} <= set(names):
+        problems.append("exo_tbccl/_loader.py or exo_tbccl/_migration.py is missing")
+    if any("libibverbs" in n or re.search(r"(^|/)lib(rdmacm|mlx|nl-)", n) for n in names):
+        problems.append("the wheel vendors an RDMA library; the system libibverbs must be used (the provider has to match it)")
+    report["native_core"] = bool(native_exts)
+    import tempfile
+    for member, is_native in [(e, False) for e in exts[:1]] + [(e, True) for e in native_exts[:1]]:
         with tempfile.TemporaryDirectory() as d:
-            z.extract(exts[0], d)
-            so = os.path.join(d, exts[0])
+            z.extract(member, d)
+            so = os.path.join(d, member)
             if sys.platform == "darwin":
                 out = run(["otool", "-L", so]) or ""
                 needed = [l.split()[0] for l in out.splitlines()[1:] if l.strip()]
@@ -101,16 +109,30 @@ def main():
                 rpaths = [p for m in re.finditer(r"\((?:RUNPATH|RPATH)\)\s+Library (?:runpath|rpath): \[([^\]]*)\]", out) for p in m.group(1).split(":") if p]
                 for n in needed:
                     if "tbccl" in n or "cudart" in n:
-                        problems.append(f"the extension depends on {n} at run time (TBCCL and the CUDA runtime must be linked statically)")
-            report["needed"], report["search_paths"] = needed, rpaths
+                        problems.append(f"the extension depends on {n} at run time (BoltCCL and the CUDA runtime must be linked statically)")
+            rdma = [n for n in needed if re.search(r"libibverbs|librdma", os.path.basename(n))]
+            if is_native and not rdma:
+                problems.append(f"{member} does not depend on the system RDMA library; it is not a native core: {needed}")
+            if not is_native and rdma:
+                problems.append(f"{member} (the TCP-only core) depends on an RDMA library: {rdma}; a host without it could not import the package")
+            report.setdefault("extensions", {})["native" if is_native else "tcp"] = {"member": member, "needed": needed, "search_paths": rpaths}
+            if not is_native:
+                report["needed"], report["search_paths"] = needed, rpaths
             for p in rpaths:
                 if not (p.startswith(("$ORIGIN", "@loader_path", "@executable_path")) or p.startswith(SYSTEM_DIRS)):
                     problems.append(f"absolute runtime search path: {p}")
             blob = open(so, "rb").read()
+            # Depending on the RDMA library is not enough: a module linked against the TCP-only archives plus -libverbs passes that check and can never select native (the 0.6.0 release-candidate defect).
+            # The native core embeds the Verbs transport (it resolves ibv_open_device by name); the TCP-only core must not.
+            if is_native and b"ibv_open_device" not in blob:
+                problems.append(f"{member} depends on the RDMA library but contains no Verbs transport: it was linked against the TCP-only BoltCCL archives")
+            if not is_native and b"ibv_open_device" in blob:
+                problems.append(f"{member} (the TCP-only core) contains the Verbs transport")
             leaks = sorted({m.decode(errors="replace") for m in re.findall(rb"/(?:home|Users|mnt)/[\w.\-]+", blob)})
-            report["embedded_home_paths"] = leaks
+            report.setdefault("embedded_home_paths", [])
+            report["embedded_home_paths"] += leaks
             if leaks:
-                problems.append(f"the extension embeds build-machine paths: {leaks}")
+                problems.append(f"{member} embeds build-machine paths: {leaks}")
     report["problems"] = problems
     print(json.dumps(report, indent=1))
     if a.json:

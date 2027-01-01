@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "project": "exo-tbccl",
+  "project": "exo-boltccl",
   "release_assets": [
-    "exo_tbccl-{version}-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
-    "exo_tbccl-{version}-cp313-cp313-macosx_14_0_arm64.whl"
+    "exo_boltccl-{version}-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+    "exo_boltccl-{version}-cp313-cp313-macosx_14_0_arm64.whl"
   ],
   "package": {
-    "development_version": "0.5.0",
+    "development_version": "0.6.0",
     "release_candidate": false,
-    "target_release": "0.5.0",
-    "released": true,
-    "note": "0.5.0 is a minor release of 0.4.0 whose only change is the pinned exo fork tag, now the immutable tbccl-integration-v3 (a security revision of tbccl-integration-v2 with the same integration code and updated trust-store dependencies; a pin move is a minor release by the versioning policy), and the bundled TBCCL 0.7.1. It has no runtime change: the opt-in Metal options and decode-timeline diagnostics of 0.4.0 are unchanged and every default is unchanged. The tbccl extra of the immutable tbccl-integration-v3 and tbccl-integration-v2 fork tags still resolves to the 0.3.0 wheel; the 0.5.0 wheel is installed by hand over it."
+    "target_release": "0.6.0",
+    "released": false,
+    "note": "0.6.0 renames the distribution exo-tbccl to exo-boltccl (BoltCCL was formerly TBCCL; the import package exo_tbccl and the backend configuration are unchanged), bundles BoltCCL 0.8.0 with a native-capable core beside the TCP-only one, and carries the unpublished development changes since 0.5.0 (a refused all_gather aborts the communicator). The exo fork pin is unchanged: the immutable fork tags still resolve their tbccl extra to the 0.3.0 wheel and the 0.6.0 wheel is installed by hand over it, after uninstalling exo-tbccl."
   },
   "python": {
     "requires": ">=3.13"
@@ -51,7 +51,7 @@
     "c_abi": [
       1
     ],
-    "minimum_package": "0.6.0"
+    "minimum_package": "0.8.0"
   },
   "platforms": [
     {
@@ -128,14 +128,27 @@
     },
     {
       "name": "thunderbolt-real-exo-v3-qwen3-0.6b-8bit",
-      "stages": ["macos-metal", "linux-cuda"],
+      "stages": [
+        "macos-metal",
+        "linux-cuda"
+      ],
       "model": "Qwen3-0.6B-8bit",
       "tbccl_wire_protocol": 4,
       "exo_fork_tag": "tbccl-integration-v3",
       "exo_fork_revision": "4724b8bfa1ee3a58faa7832ddc0d6609eb1d6da0",
       "adapter": "exo-tbccl 0.5.0 wheels installed over the locked environments",
-      "orientations": ["linux-rank0", "mac-rank0"],
+      "orientations": [
+        "linux-rank0",
+        "mac-rank0"
+      ],
       "cycles": 3
     }
-  ]
+  ],
+  "distribution": {
+    "name": "exo-boltccl",
+    "replaces": [
+      "exo-tbccl"
+    ],
+    "import_name": "exo_tbccl"
+  }
 }

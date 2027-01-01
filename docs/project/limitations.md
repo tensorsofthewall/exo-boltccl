@@ -1,16 +1,16 @@
 # Known limitations
 
-Each limitation is labelled with the project that owns it. The same categories are used in the other TBCCL projects' pages. Core transport limits (TCP only, no RDMA, no direct CUDA-to-Metal DMA, no encryption) are in the [TBCCL limitations](https://tbccl.tensorsofthewall.com/en/latest/project/limitations.html).
+Each limitation is labelled with the project that owns it. The same categories are used in the other BoltCCL projects' pages. Core transport limits (TCP only, no RDMA, no direct CUDA-to-Metal DMA, no encryption) are in the [BoltCCL limitations](https://boltccl.tensorsofthewall.com/en/latest/project/limitations.html).
 
 ## Unsupported
 
 | Limitation | Owner | Detail |
 |---|---|---|
-| Parallelism | exo-tbccl | pipeline parallelism for text generation only. Tensor parallelism is rejected at placement; image and classifier-free-guidance models are rejected |
-| Addresses | exo-tbccl / exo | one advertised address per node; topologies that need different addresses for different peers are rejected |
-| Python | exo-tbccl | CPython 3.13 or newer; the wheels are `cp313` |
-| The required exo | exo integration | exo-tbccl needs the `PipelineComm` seam, `MlxTbccl` and the runner byte exchange, which are not in upstream exo; they are published as the fork tag `tensorsofthewall/exo-fork@tbccl-integration-v3`, based on upstream exo `bc412e22` (`tbccl-integration-v1`, upstream `75d8ad2b`, remains available) ([compatibility](../reference/compatibility.md)) |
-| Reductions beyond `Sum`, recovery after a communicator failure | TBCCL | see the TBCCL limitations |
+| Parallelism | exo-boltccl | pipeline parallelism for text generation only. Tensor parallelism is rejected at placement; image and classifier-free-guidance models are rejected |
+| Addresses | exo-boltccl / exo | one advertised address per node; topologies that need different addresses for different peers are rejected |
+| Python | exo-boltccl | CPython 3.13 or newer; the wheels are `cp313` |
+| The required exo | exo integration | exo-boltccl needs the `PipelineComm` seam, `MlxTbccl` and the runner byte exchange, which are not in upstream exo; they are published as the fork tag `tensorsofthewall/exo-fork@tbccl-integration-v3`, based on upstream exo `bc412e22` (`tbccl-integration-v1`, upstream `75d8ad2b`, remains available) ([compatibility](../reference/compatibility.md)) |
+| Reductions beyond `Sum`, recovery after a communicator failure | BoltCCL | see the BoltCCL limitations |
 
 ## Supported but not validated
 
@@ -27,11 +27,11 @@ Each limitation is labelled with the project that owns it. The same categories a
 | Issue | Owner | Detail |
 |---|---|---|
 | Prompt length on an 8 GB GPU | MLX / model | prompts were limited to 138 tokens for the 27B model on the 8 GB GPU because of the model's CUDA gated-delta fallback memory use (the same with `MlxRing`) |
-| `uv sync` removes exo-tbccl | exo tooling | a dependency sync inside exo can uninstall the package; reinstall it |
+| `uv sync` removes exo-boltccl | exo tooling | a dependency sync inside exo can uninstall the package; reinstall it |
 
 ## Performance
 
-- At default settings on the 27B run, TBCCL's decode median was about 5% slower than exo's `MlxRing` backend (about 146 versus 139 ms per token); with the opt-in Metal activity policy it was 1 to 4 ms per token faster. exo-tbccl does not claim to be faster than `MlxRing`.
+- At default settings on the 27B run, BoltCCL's decode median was about 5% slower than exo's `MlxRing` backend (about 146 versus 139 ms per token); with the opt-in Metal activity policy it was 1 to 4 ms per token faster. exo-boltccl does not claim to be faster than `MlxRing`.
 - CUDA activations are staged through pinned host memory; Metal arrays are read in place.
 - Optional fast paths (receive-buffer reuse, asynchronous decode sends, managed-memory mapping) are off by default and measured as neutral end to end ([fast paths](../concepts/fast-paths.md)).
 
