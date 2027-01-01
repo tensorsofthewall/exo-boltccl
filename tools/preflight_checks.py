@@ -38,7 +38,7 @@ def tag_free(tag, repo):
 def artifacts(tag, repo, sha):
     rep = mc.Report(f"built artifacts for {tag} at {sha[:12]}")
     manifest = mc.load_json(ROOT / "compatibility.json")
-    templates = manifest.get("release_assets") or []
+    templates = (manifest.get("release_assets") or []) + [a["name"] for a in manifest.get("secondary_wheel_archives", [])]  # the GitHub-release-only archives of the other torch series come from the same run
     if not shutil.which("gh"):
         rep.add(mc.ERROR, "the gh CLI is required")
         return rep.finish()
