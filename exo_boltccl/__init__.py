@@ -22,7 +22,7 @@ def core_info() -> dict:
 
 
 def is_available() -> tuple[bool, str]:
-    """(True, "") when the native binding and a compatible BoltCCL (C ABI 1) can be loaded."""
+    """(True, "") when the native binding and a compatible BoltCCL (C ABI 2) can be loaded."""
     try:
         from ._loader import native
 

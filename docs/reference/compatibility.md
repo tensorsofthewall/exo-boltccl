@@ -4,7 +4,7 @@
 |---|---|
 | Package version | 0.6.0 |
 | Python | `requires-python` is 3.13 or newer; the published wheels are `cp313` only, and no other interpreter has a validated prebuilt wheel |
-| BoltCCL | bundled and statically linked: C ABI 1, wire protocol 4. The 0.6.0 wheel bundles BoltCCL 0.9.0 and the 0.3.0 wheel (installed by the `boltccl` extra of `tbccl-integration-v3`) bundles BoltCCL 0.6.0; the minimum BoltCCL package when building from source is 0.6.0 |
+| BoltCCL | bundled and statically linked: C ABI 2, wire protocol 4. The 0.6.0 wheel bundles BoltCCL 0.9.0 and the 0.3.0 wheel (installed by the `boltccl` extra of `tbccl-integration-v3`) bundles BoltCCL 0.6.0; the minimum BoltCCL package when building from source is 0.6.0 |
 | exo | the exo integration described below |
 | MLX | 0.32 (Linux CUDA 13, macOS Metal) |
 | Platforms | Linux x86-64 (CUDA, CPU), macOS arm64 (Metal, CPU) |

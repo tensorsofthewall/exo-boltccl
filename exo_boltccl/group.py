@@ -1,4 +1,4 @@
-"""BoltcclPipelineComm: exo's pipeline communication contract implemented over the BoltCCL C ABI v1.
+"""BoltcclPipelineComm: exo's pipeline communication contract implemented over the BoltCCL C ABI v2.
 
 Nothing here interprets dtypes: every operation is byte movement. Reductions are not used; the one agreement exo needs (``any_true``) is an
 all-gather of one byte per rank followed by a local OR.

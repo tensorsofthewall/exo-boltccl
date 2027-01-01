@@ -4,7 +4,7 @@ Thank you for contributing. This document describes how to set up, test and subm
 
 ## Development setup
 
-You need Python >= 3.13, an exo checkout with its virtual environment, and an installed BoltCCL package 0.9.0 or newer (C ABI 1, wire protocol 4; a release archive works). Use `uv`. A C compiler builds the native extension.
+You need Python >= 3.13, an exo checkout with its virtual environment, and an installed BoltCCL package 0.9.0 or newer (C ABI 2, wire protocol 4; a release archive works). Use `uv`. A C compiler builds the native extension.
 
 ## Building and testing
 
@@ -52,7 +52,7 @@ User-visible changes update the relevant documentation (`README.md` and `docs/`)
 
 ## Compatibility requirements
 
-- **BoltCCL:** links only the C ABI v1 of an installed BoltCCL package; no C++ headers, no private symbols.
+- **BoltCCL:** links only the C ABI v2 of an installed BoltCCL package; no C++ headers, no private symbols.
 - **exo:** the integration follows the PipelineComm interface of the exo version it was validated against (see `README.md`).
 - **Opt-in fast paths** stay off by default; changing a default needs the same evidence as a new feature.
 

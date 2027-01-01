@@ -27,7 +27,7 @@ These versions are intentional: the tag is immutable, so the extra keeps resolvi
 | MLX | 0.32.x (`mlx-cuda13` extra on Linux with CUDA 13, `mlx` on macOS), from exo's own environment; validated with 0.32.0 (Linux CUDA) and the 0.32.4 development build `0e3ff3643` that upstream exo pins on macOS |
 | Tools | uv 0.13.4 or later, pip 26.2.2 or later and certifi 2026.10.19 or later (the October 2026 emSign CA removal; see the [security policy](https://boltccl.tensorsofthewall.com/en/latest/project/security-policy.html)). The wheel contains no CA bundle |
 | Platforms | Linux x86-64 (CUDA, CPU) and macOS arm64 (Metal, CPU); wheels `manylinux_2_24`/`2_28` and `macosx_14_0_arm64` |
-| BoltCCL | bundled: C ABI 1, wire protocol 4. The 0.6.0 wheel bundles BoltCCL 0.9.0; the 0.3.0 wheel that the `boltccl` extra installs bundles BoltCCL 0.6.0 |
+| BoltCCL | bundled: C ABI 2, wire protocol 4. The 0.6.0 wheel bundles BoltCCL 0.9.0; the 0.3.0 wheel that the `boltccl` extra installs bundles BoltCCL 0.6.0 |
 
 ## Install
 

@@ -17,7 +17,7 @@ exo-boltccl is an optional package that lets [exo](https://github.com/exo-explor
 - Pipeline parallelism and text models only; not tensor parallelism and not image models. exo owns discovery, topology, placement and shard assignment; exo-boltccl only moves the activations.
 
 ```text
-exo (discovery, placement)  ->  exo-boltccl (MLX bridge + BoltcclPipelineComm)  ->  libboltccl (statically linked, C ABI v1)  ->  TCP / Thunderbolt 4
+exo (discovery, placement)  ->  exo-boltccl (MLX bridge + BoltcclPipelineComm)  ->  libboltccl (statically linked, C ABI v2)  ->  TCP / Thunderbolt 4
 ```
 
 ## Supported configurations
@@ -29,13 +29,13 @@ exo (discovery, placement)  ->  exo-boltccl (MLX bridge + BoltcclPipelineComm)  
 | exo | the fork [`tensorsofthewall/exo-fork`](https://github.com/tensorsofthewall/exo-fork) at the immutable tag `tbccl-integration-v3` (upstream exo `bc412e22` plus the integration; `tbccl-integration-v2` and `tbccl-integration-v1` remain available) |
 | Python / MLX | CPython 3.13 (the wheels are `cp313`); MLX 0.32 from exo's own environment (CUDA 13 on Linux, Metal on macOS) |
 | Platforms | Linux x86-64 (CUDA, CPU), macOS arm64 (Metal, CPU) |
-| BoltCCL | C ABI 1, wire protocol 4 (bundled in the wheel) |
+| BoltCCL | C ABI 2, wire protocol 4 (bundled in the wheel) |
 
 Optional fast paths and Metal activity policies are off by default ([fast paths](docs/concepts/fast-paths.md)). See [compatibility](docs/reference/compatibility.md), the [current ecosystem status](https://boltccl.tensorsofthewall.com/en/latest/project/ecosystem.html) (a living page), the ecosystem [compatibility matrix](https://boltccl.tensorsofthewall.com/en/latest/reference/compatibility-matrix.html) and [validated configurations](docs/project/validated-configurations.md).
 
 ## Installation
 
-exo-boltccl needs an exo that contains the BoltCCL integration, which upstream exo does not: the immutable tag `tbccl-integration-v3` of [exo-fork](https://github.com/tensorsofthewall/exo-fork). You do not install BoltCCL or a separate libboltccl: the wheel contains the native runtime (C ABI 1, wire protocol 4; BoltCCL 0.9.0 in the 0.6.0 wheel, BoltCCL 0.6.0 in the 0.3.0 wheel that the `boltccl` extra installs). exo-boltccl stays an optional dependency of exo: exo works without it. Install on **every** node, in the checkout's own uv environment (Python 3.13, uv, node and Rust as for any exo source install).
+exo-boltccl needs an exo that contains the BoltCCL integration, which upstream exo does not: the immutable tag `tbccl-integration-v3` of [exo-fork](https://github.com/tensorsofthewall/exo-fork). You do not install BoltCCL or a separate libboltccl: the wheel contains the native runtime (C ABI 2, wire protocol 4; BoltCCL 0.9.0 in the 0.6.0 wheel, BoltCCL 0.6.0 in the 0.3.0 wheel that the `boltccl` extra installs). exo-boltccl stays an optional dependency of exo: exo works without it. Install on **every** node, in the checkout's own uv environment (Python 3.13, uv, node and Rust as for any exo source install).
 
 The tag's own README predates this installation method; follow the commands here. The `boltccl` extra installs the 0.3.0 release wheel on purpose, not because the pin is stale: the tag is immutable, the extra keeps resolving to 0.3.0. 0.4.0 and later add opt-in Metal options (`EXO_BOLTCCL_PREALLOC_GATHER`, a CPU-stream option for the borrow views) and the BoltCCL 0.9.0 runtime; install the 0.6.0 wheel by hand over the extra to have them (`uv pip install --python .venv/bin/python --no-deps <wheel URL>`). It applies on Linux x86-64 and macOS arm64 only; on any other platform it installs nothing.
 

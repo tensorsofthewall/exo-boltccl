@@ -14,7 +14,7 @@ exo Master / placement / topology
 MlxPipelineComm   BoltcclPipelineComm   <- exo-boltccl
   mx.distributed      MLX/DLPack bridge
                           |
-                  BoltCCL C ABI v1 -> libboltccl (statically linked)
+                  BoltCCL C ABI v2 -> libboltccl (statically linked)
 ```
 
 exo still owns discovery, topology, placement, shard assignment, model loading and scheduling. exo-boltccl only moves bytes: it turns MLX arrays into BoltCCL buffers (zero-copy where the memory allows), sends and receives them, and maps BoltCCL errors to typed exceptions.

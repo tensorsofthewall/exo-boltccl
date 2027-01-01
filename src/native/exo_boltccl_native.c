@@ -1,4 +1,4 @@
-/* exo_boltccl._native: a thin CPython binding of the BoltCCL C ABI v1 (include/boltccl/boltccl.h) plus a DLPack consumer.
+/* exo_boltccl._native: a thin CPython binding of the BoltCCL C ABI v2 (include/boltccl/boltccl.h) plus a DLPack consumer.
  *
  * Design rules:
  *   - Only the stable C ABI is used; no BoltCCL C++ header or symbol.
@@ -770,7 +770,7 @@ static int module_exec(PyObject *m) {
 }
 
 static PyModuleDef_Slot module_slots[] = {{Py_mod_exec, module_exec}, {0, NULL}};
-static struct PyModuleDef module_def = {PyModuleDef_HEAD_INIT, "exo_boltccl." EXO_BOLTCCL_STR(EXO_BOLTCCL_MODULE), "BoltCCL C ABI v1 binding and DLPack consumer", 0, module_methods,
+static struct PyModuleDef module_def = {PyModuleDef_HEAD_INIT, "exo_boltccl." EXO_BOLTCCL_STR(EXO_BOLTCCL_MODULE), "BoltCCL C ABI v2 binding and DLPack consumer", 0, module_methods,
                                         module_slots, NULL, NULL, NULL};
 
 PyMODINIT_FUNC EXO_BOLTCCL_INIT(EXO_BOLTCCL_MODULE)(void) { return PyModuleDef_Init(&module_def); }

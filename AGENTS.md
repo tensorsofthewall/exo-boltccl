@@ -7,7 +7,7 @@ Technical guidance for contributors and coding agents working in this repository
 `exo-boltccl` is an optional package that lets exo (an MLX-based distributed inference system) run pipeline-parallel text generation across machines, for example Mac Metal and Linux CUDA, with BoltCCL moving the activations.
 
 ```
-exo (placement, shards, runners) -> exo PipelineComm -> BoltcclPipelineComm (this repo) -> DLPack bridge -> BoltCCL C ABI v1 -> libboltccl
+exo (placement, shards, runners) -> exo PipelineComm -> BoltcclPipelineComm (this repo) -> DLPack bridge -> BoltCCL C ABI v2 -> libboltccl
 ```
 
 ## Layout

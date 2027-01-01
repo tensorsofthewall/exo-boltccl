@@ -4,7 +4,7 @@ The shared maintenance policy of the BoltCCL ecosystem (branches, tag immutabili
 
 ## Supported release
 
-exo-boltccl 0.6.0: CPython 3.13 (the wheels are `cp313`), BoltCCL 0.9.0 bundled (minimum 0.9.0; C ABI 1; the 0.3.0 wheel of the fork's `boltccl` extra bundles 0.6.0), Linux x86-64 and macOS arm64, with the exo fork stack below. The current ecosystem status (all four projects and their pins) is in the [ecosystem page](https://boltccl.tensorsofthewall.com/en/latest/project/ecosystem.html), built from [`release/ecosystem.json`](https://github.com/tensorsofthewall/boltccl/blob/main/release/ecosystem.json). Documentation built from a release tag describes that release only and is not updated when other projects release.
+exo-boltccl 0.6.0: CPython 3.13 (the wheels are `cp313`), BoltCCL 0.9.0 bundled (minimum 0.9.0; C ABI 2; the 0.3.0 wheel of the fork's `boltccl` extra bundles 0.6.0), Linux x86-64 and macOS arm64, with the exo fork stack below. The current ecosystem status (all four projects and their pins) is in the [ecosystem page](https://boltccl.tensorsofthewall.com/en/latest/project/ecosystem.html), built from [`release/ecosystem.json`](https://github.com/tensorsofthewall/boltccl/blob/main/release/ecosystem.json). Documentation built from a release tag describes that release only and is not updated when other projects release.
 
 ## Pins
 

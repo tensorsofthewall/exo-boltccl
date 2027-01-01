@@ -12,7 +12,7 @@ exo Master / placement / topology
 MlxPipelineComm   BoltcclPipelineComm   <- this package
   mx.distributed      DLPack bridge
                           |
-                  BoltCCL C ABI v1 -> libboltccl
+                  BoltCCL C ABI v2 -> libboltccl
 ```
 
 ## Who owns what
