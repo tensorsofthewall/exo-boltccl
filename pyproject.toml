@@ -6,20 +6,32 @@ build-backend = "scikit_build_core.build"
 name = "exo-boltccl"
 version = "0.6.0"
 description = "BoltCCL pipeline communication backend for exo (MLX arrays over the BoltCCL C ABI v2); formerly exo-tbccl"
-readme = "README.md"
+dynamic = ["readme"]  # the long description is the README with absolute links, produced by tools/pypi_readme.py at build time
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Sandesh Bharadwaj" }]
 requires-python = ">=3.13"
+keywords = ["exo", "boltccl", "mlx", "pipeline-parallel", "distributed-inference", "thunderbolt"]
 classifiers = [
     "Development Status :: 3 - Alpha",
-    "Programming Language :: Python :: 3.13",
+    "Environment :: GPU :: NVIDIA CUDA",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS :: MacOS X",
+    "Operating System :: POSIX :: Linux",
     "Programming Language :: C",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = []
 
 [project.urls]
-Documentation = "https://exo-boltccl.tensorsofthewall.com/"
+Homepage = "https://boltccl.tensorsofthewall.com/projects/exo/en/latest/"
+Documentation = "https://boltccl.tensorsofthewall.com/projects/exo/en/latest/"
+Changelog = "https://github.com/tensorsofthewall/exo-boltccl/blob/main/CHANGELOG.md"
 Repository = "https://github.com/tensorsofthewall/exo-boltccl"
 Issues = "https://github.com/tensorsofthewall/exo-boltccl/issues"
 
@@ -28,7 +40,12 @@ dev = ["pytest>=8.4.0"]
 
 [tool.scikit-build]
 wheel.packages = ["exo_boltccl"]
+experimental = true   # required for the in-tree metadata provider below
 build-dir = "build/{wheel_tag}"
+
+[tool.scikit-build.metadata.readme]
+provider = "pypi_readme"
+provider-path = "tools"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
