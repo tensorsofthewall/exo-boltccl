@@ -31,6 +31,11 @@ env:
   SLIM_IMAGE: python@sha256:fe14fd57a4c0361110eaa0c284112b189750bcb43fb04bb5d1ee7b7744027ccf
   BOLTCCL_REF: ${{ inputs.boltccl_ref || 'v0.9.0' }}
 
+concurrency:
+  # A newer push to the same pull request supersedes the running checks; release, manual, push and scheduled runs are never cancelled (their group is the run itself).
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   guard:
     name: release guard (version, manifest, pins, BoltCCL line)
