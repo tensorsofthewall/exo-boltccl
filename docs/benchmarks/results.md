@@ -21,7 +21,7 @@ Default configuration only; the one experimental result is shown separately [bel
 |---|---|---|
 | machine | Intel Core i7-12800HX laptop, NVIDIA RTX 3070 Ti Laptop GPU (8 GiB), CUDA 13, EndeavourOS, Linux 6.18 LTS | Apple M4 Mac mini, 16 GiB unified memory, macOS 26.5.1 |
 | link | one direct Thunderbolt 4 cable, IP over Thunderbolt, MTU 9000, TCP/IPv4 | |
-| software | Exo 0.3.70 (maintained fork, tag `tbccl-integration-v2`), exo-boltccl 0.3.0, BoltCCL 0.6.0 (C ABI 1, wire protocol 4), MLX 0.32.0 (CUDA 13), mlx-lm 0.31.3 | the same Exo commit, MLX 0.32.4.dev |
+| software | Exo 0.3.70 (maintained fork, tag `tbccl-integration-v2`), exo-tbccl 0.3.0 (the former name of exo-boltccl), BoltCCL 0.6.0 (C ABI 1, wire protocol 4), MLX 0.32.0 (CUDA 13), mlx-lm 0.31.3 | the same Exo commit, MLX 0.32.4.dev |
 | models | Qwen3-0.6B-8bit (28 layers) and, for the large-model run, Qwen3.8-27B-4bit; file hashes identical on both machines | |
 
 **Hardware health.** The Linux host was booted with `pci=noaer`, so PCIe Advanced Error Reporting was disabled for the whole campaign. Do not read these results as "zero PCIe errors". The statement that holds is: *AER unavailable; no detected link-state or interface-health regression under the available checks.*

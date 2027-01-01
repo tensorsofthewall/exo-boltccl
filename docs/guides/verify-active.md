@@ -11,8 +11,8 @@ Go down this list on **every** node, in order. Each row checks one layer; discov
 
 | # | Question | Layer | Check | A pass looks like |
 |---|---|---|---|---|
-| 1 | Which Exo integration is this? | exo-fork | `git -C <exo-fork checkout> describe --tags --exact-match` | `tbccl-integration-v3` (or `-v1` for the legacy path) |
-| 2 | Is the adapter available? | exo-boltccl | [step 1](#1-the-package-is-usable-on-every-node) below | `(True, '')` with the version for your path (0.3.0 for the extra, 0.6.0 for the manual wheel) |
+| 1 | Which Exo integration is this? | exo-fork | `git -C <exo-fork checkout> describe --tags --exact-match` | `boltccl-integration-v4` (the `tbccl-integration-v1` to `v3` tags belong to the former exo-tbccl and do not work here) |
+| 2 | Is the adapter available? | exo-boltccl | [step 1](#1-the-package-is-usable-on-every-node) below | `(True, '')` with version 0.6.0 |
 | 3 | Are both nodes' environments compatible? | exo-boltccl and exo | run row 2 on both: the same version; both on the same exo tag; the same `EXO_ZENOH_NAMESPACE` | identical output |
 | 4 | Did the cluster discover both hosts? | **Exo** (IPv6 link-local discovery) | `/state` shows the nodes ([discovery troubleshooting](discovery-troubleshooting.md)) | `2 nodes`; this says nothing yet about BoltCCL |
 | 5 | Was `MlxBoltccl` selected? | Exo placement | [step 2](#2-the-instance-type-is-mlxboltccl) below | `['MlxBoltcclInstance']` with layers on both nodes |
@@ -24,7 +24,7 @@ A cluster that forms (row 4) does not prove that BoltCCL carries the pipeline, a
 ## 1. The package is usable on every node
 
 ```sh
-.venv/bin/python -c "import exo_boltccl; print(exo_boltccl.__version__, exo_boltccl.is_available())"      # 0.3.0 (True, '') with the boltccl extra of tbccl-integration-v3; 0.6.0 (True, '') with the 0.6.0 wheel installed by hand
+.venv/bin/python -c "import exo_boltccl; print(exo_boltccl.__version__, exo_boltccl.is_available())"      # 0.6.0 (True, '')
 ```
 
 ## 2. The instance type is `MlxBoltccl`

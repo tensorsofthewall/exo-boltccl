@@ -126,7 +126,7 @@ Only configurations that were actually exercised are listed as validated. Everyt
 **Not supported or not claimed**
 
 - Pipeline parallelism for text generation only: tensor parallelism and image models are rejected.
-- The integration is not in upstream exo; it needs the exo fork tag `tbccl-integration-v3`.
+- The integration is not in upstream exo; it needs the exo fork tag `boltccl-integration-v4`.
 - Two stages were validated on hardware; models other than Qwen3, and larger prompts on an 8 GB GPU, are not claimed.
 - One advertised address per node; a node started from a detached tmux session on a Mac did not join the cluster.
 :::

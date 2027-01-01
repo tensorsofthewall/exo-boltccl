@@ -1,15 +1,15 @@
 # Getting started
 
-These commands run from a clone of this repository. The supported tuple is in `compatibility.json` and the ecosystem [compatibility matrix](https://boltccl.tensorsofthewall.com/en/latest/reference/compatibility-matrix.html): exo-boltccl 0.3.x with the maintained exo fork tag `tbccl-integration-v3`, MLX (CUDA 13 on Linux, Metal on macOS) and CPython 3.13. Install it as the [two-host guide](../guides/two-host.md) describes; this page does not change that environment. Models must already be on every machine; nothing here downloads one.
+These commands run from a clone of this repository. The supported tuple is in `compatibility.json` and the ecosystem [compatibility matrix](https://boltccl.tensorsofthewall.com/en/latest/reference/compatibility-matrix.html): exo-boltccl 0.6.x with the maintained exo fork tag `boltccl-integration-v4`, MLX (CUDA 13 on Linux, Metal on macOS) and CPython 3.13. Install it as the [two-host guide](../guides/two-host.md) describes; this page does not change that environment. Models must already be on every machine; nothing here downloads one.
 
 ## Which version runs, and which version is the provider
 
 Two things are called exo-boltccl here, and they can have different versions:
 
-* **The runtime** is the installed `exo-boltccl` wheel in your Exo environment. The immutable `tbccl-integration-v3` tag of the Exo fork installs the **0.3.0** wheel through its `boltccl` extra and that stays so; 0.3.1 has the same adapter code as 0.3.0, so installing it by hand is optional; the 0.4.x wheels add opt-in options and bundle a newer BoltCCL, and are installed by hand.
-* **The benchmark provider** is the `benchmarks/provider` directory of the **0.3.1** source (the source archive of the tag `v0.3.1`). It is not part of any wheel.
+* **The runtime** is the installed `exo-boltccl` wheel in your Exo environment. The immutable `boltccl-integration-v4` tag of the Exo fork installs the **0.6.0** wheel through its `boltccl` extra.
+* **The benchmark provider** is the `benchmarks/provider` directory of the source of the same release (the source archive of the tag `v0.6.0`). It is not part of any wheel.
 
-So the normal setup is the 0.3.0 wheel running and the 0.3.1 provider directory configured as `exo_bench_dir`. The result records both: `provider_version` is the installed wheel (0.3.0 in that setup), and the hashes of the provider scripts identify the 0.3.1 source. Do not read `0.3.0` in a result as a statement about the provider scripts. The historical measurements on the results page used the 0.3.0 wheel.
+So the normal setup is the 0.6.0 wheel running and the provider directory of the `v0.6.0` source configured as `exo_bench_dir`. The result records both: `provider_version` is the installed wheel, and the hashes of the provider scripts identify the source. The historical measurements on the results page used the former `exo-tbccl` 0.3.0 wheel, not this release.
 
 ## 1. Check what this environment can run
 

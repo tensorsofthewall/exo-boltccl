@@ -4,11 +4,11 @@ The shared maintenance policy of the BoltCCL ecosystem (branches, tag immutabili
 
 ## Supported release
 
-exo-boltccl 0.6.0: CPython 3.13 (the wheels are `cp313`), BoltCCL 0.9.0 bundled (minimum 0.9.0; C ABI 2; the 0.3.0 wheel of the fork's `boltccl` extra bundles 0.6.0), Linux x86-64 and macOS arm64, with the exo fork stack below. The current ecosystem status (all four projects and their pins) is in the [ecosystem page](https://boltccl.tensorsofthewall.com/en/latest/project/ecosystem.html), built from [`release/ecosystem.json`](https://github.com/tensorsofthewall/boltccl/blob/main/release/ecosystem.json). Documentation built from a release tag describes that release only and is not updated when other projects release.
+exo-boltccl 0.6.0: CPython 3.13 (the wheels are `cp313`), BoltCCL 0.9.0 bundled (minimum 0.9.0; C ABI 2), Linux x86-64 and macOS arm64, with the exo fork stack below. The current ecosystem status (all four projects and their pins) is in the [ecosystem page](https://boltccl.tensorsofthewall.com/en/latest/project/ecosystem.html), built from [`release/ecosystem.json`](https://github.com/tensorsofthewall/boltccl/blob/main/release/ecosystem.json). Documentation built from a release tag describes that release only and is not updated when other projects release.
 
 ## Pins
 
-exo is installed from `tensorsofthewall/exo-fork` at the immutable tag `tbccl-integration-v3` (`4724b8bfa1ee3a58faa7832ddc0d6609eb1d6da0`, upstream exo `bc412e2230f395e652c23426a5eb88dfa515769b` plus the integration; `tbccl-integration-v2` is the previous tag and `tbccl-integration-v1` the legacy tag; neither is ever changed). `python3 tools/check_framework_pin.py` checks the pin offline; `--online` confirms the tag and that it still descends from the recorded upstream base.
+exo is installed from `tensorsofthewall/exo-fork` at the immutable tag `boltccl-integration-v4` (upstream exo `a60b95698ca81737d367443674dd5563cbc9559b` plus the integration; its `boltccl` extra pins `exo-boltccl==0.6.0`). The commit in `compatibility.json` is **provisional** (`provisional: true`) until the tag is created: re-record the tag's full SHA and set the field to false when tagging; `tools/check_compatibility_manifest.py` refuses a released package with a provisional pin and `tools/check_framework_pin.py --online` only warns about a missing tag while it is provisional. `tbccl-integration-v1` to `v3` are historical tags of the former exo-tbccl era (adapter `exo-tbccl` 0.3.0, import name `exo_tbccl`); they are never changed and not supported by this release. `python3 tools/check_framework_pin.py` checks the pin offline; `--online` confirms the tag and that it still descends from the recorded upstream base.
 
 ## What needs physical requalification here
 

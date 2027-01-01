@@ -9,7 +9,7 @@ Each limitation is labelled with the project that owns it. The same categories a
 | Parallelism | exo-boltccl | pipeline parallelism for text generation only. Tensor parallelism is rejected at placement; image and classifier-free-guidance models are rejected |
 | Addresses | exo-boltccl / exo | one advertised address per node; topologies that need different addresses for different peers are rejected |
 | Python | exo-boltccl | CPython 3.13 or newer; the wheels are `cp313` |
-| The required exo | exo integration | exo-boltccl needs the `PipelineComm` seam, `MlxBoltccl` and the runner byte exchange, which are not in upstream exo; they are published as the fork tag `tensorsofthewall/exo-fork@tbccl-integration-v3`, based on upstream exo `bc412e22` (`tbccl-integration-v1`, upstream `75d8ad2b`, remains available) ([compatibility](../reference/compatibility.md)) |
+| The required exo | exo integration | exo-boltccl needs the `PipelineComm` seam, `MlxBoltccl` and the runner byte exchange, which are not in upstream exo; they are published as the fork tag `tensorsofthewall/exo-fork@boltccl-integration-v4`, based on upstream exo `a60b9569` (the earlier `tbccl-integration-v1` to `v3` tags belong to the former exo-tbccl and are not supported) ([compatibility](../reference/compatibility.md)) |
 | Reductions beyond `Sum`, recovery after a communicator failure | BoltCCL | see the BoltCCL limitations |
 
 ## Supported but not validated

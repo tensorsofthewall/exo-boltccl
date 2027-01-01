@@ -7,7 +7,7 @@
       "id": "ring-vs-boltccl",
       "title": "Exo pipeline backends: MlxRing against default MlxBoltccl, time per output token",
       "summary": "Horizontal bars, lower is better, with two panels. Time per output token: Mac-first 19/9, MlxRing 10.22 ms against MlxBoltccl 15.54 ms (6 and 9 lifecycles, classified regression); Linux-first 9/19 with interleaved controls, 11.44 ms against 14.44 ms (4 and 4 lifecycles, regression); Linux-first 9/19 from earlier sessions, 11.70 ms against 12.82 ms (4 and 1 lifecycles, insufficient evidence). End-to-end latency, Mac-first 19/9: 478.7 ms against 643.2 ms (regression). The default MlxBoltccl integration was slower in the measured configurations. This is an application-level comparison of two backends, not an isolated transport comparison.",
-      "conditions": "Exo 0.3.70 with exo-boltccl 0.3.0 over BoltCCL 0.6.0, Qwen3-0.6B-8bit, prompt of about 128 tokens, 32 generated tokens, one direct Thunderbolt 4 link. Each row compares only runs with the same stage order and layer split. The classes are the comparison tool's labels.",
+      "conditions": "Exo 0.3.70 with exo-tbccl 0.3.0 (the former name of exo-boltccl) over BoltCCL 0.6.0, Qwen3-0.6B-8bit, prompt of about 128 tokens, 32 generated tokens, one direct Thunderbolt 4 link. Each row compares only runs with the same stage order and layer split. The classes are the comparison tool's labels.",
       "page": "results.md",
       "section": "MlxRing against default MlxBoltccl",
       "statistic": "the median over independent lifecycles of each lifecycle's median request; lifecycles are separate cluster starts, and requests inside one are not replicates",

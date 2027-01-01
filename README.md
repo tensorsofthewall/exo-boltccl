@@ -26,7 +26,7 @@ exo (discovery, placement)  ->  exo-boltccl (MLX bridge + BoltcclPipelineComm)  
 |---|---|
 | Stages | Mac Metal and Linux CUDA over Thunderbolt 4 (also CPU and loopback) |
 | Models | Qwen3-0.6B (two hosts, release-candidate wheels, three full start-to-shutdown cycles) and `Qwen3.8-27B-4bit` (two hosts, wire protocol 4, both pipeline orders) |
-| exo | the fork [`tensorsofthewall/exo-fork`](https://github.com/tensorsofthewall/exo-fork) at the immutable tag `tbccl-integration-v3` (upstream exo `bc412e22` plus the integration; `tbccl-integration-v2` and `tbccl-integration-v1` remain available) |
+| exo | the fork [`tensorsofthewall/exo-fork`](https://github.com/tensorsofthewall/exo-fork) at the immutable tag `boltccl-integration-v4` (upstream exo `a60b9569` plus the integration). The earlier tags `tbccl-integration-v1` to `v3` are history: they target the former distribution `exo-tbccl` and do not work with this package |
 | Python / MLX | CPython 3.13 (the wheels are `cp313`); MLX 0.32 from exo's own environment (CUDA 13 on Linux, Metal on macOS) |
 | Platforms | Linux x86-64 (CUDA, CPU), macOS arm64 (Metal, CPU) |
 | BoltCCL | C ABI 2, wire protocol 4 (bundled in the wheel) |
@@ -35,51 +35,39 @@ Optional fast paths and Metal activity policies are off by default ([fast paths]
 
 ## Installation
 
-exo-boltccl needs an exo that contains the BoltCCL integration, which upstream exo does not: the immutable tag `tbccl-integration-v3` of [exo-fork](https://github.com/tensorsofthewall/exo-fork). You do not install BoltCCL or a separate libboltccl: the wheel contains the native runtime (C ABI 2, wire protocol 4; BoltCCL 0.9.0 in the 0.6.0 wheel, BoltCCL 0.6.0 in the 0.3.0 wheel that the `boltccl` extra installs). exo-boltccl stays an optional dependency of exo: exo works without it. Install on **every** node, in the checkout's own uv environment (Python 3.13, uv, node and Rust as for any exo source install).
+exo-boltccl needs an exo that contains the BoltCCL integration, which upstream exo does not: the immutable tag `boltccl-integration-v4` of [exo-fork](https://github.com/tensorsofthewall/exo-fork). You do not install BoltCCL or a separate libboltccl: the wheel contains the native runtime (C ABI 2; BoltCCL 0.9.0 in the 0.6.0 wheel). exo-boltccl stays an optional dependency of exo: exo works without it. Install on **every** node, in the checkout's own uv environment (Python 3.13, uv, node and Rust as for any exo source install).
 
-The tag's own README predates this installation method; follow the commands here. The `boltccl` extra installs the 0.3.0 release wheel on purpose, not because the pin is stale: the tag is immutable, the extra keeps resolving to 0.3.0. 0.4.0 and later add opt-in Metal options (`EXO_BOLTCCL_PREALLOC_GATHER`, a CPU-stream option for the borrow views) and the BoltCCL 0.9.0 runtime; install the 0.6.0 wheel by hand over the extra to have them (`uv pip install --python .venv/bin/python --no-deps <wheel URL>`). It applies on Linux x86-64 and macOS arm64 only; on any other platform it installs nothing.
+The tag's `boltccl` extra pins `exo-boltccl==0.6.0` and installs the release wheel of this repository on Linux x86-64 and macOS arm64 (on any other platform it installs nothing):
 
 ```sh
-git clone --depth 1 --branch tbccl-integration-v3 https://github.com/tensorsofthewall/exo-fork.git
+git clone --depth 1 --branch boltccl-integration-v4 https://github.com/tensorsofthewall/exo-fork.git
 cd exo-fork && (cd dashboard && npm install && npm run build)
 # Linux x86-64 (CUDA 13):
 uv sync --no-dev --locked --extra mlx-cuda13 --extra boltccl
 # macOS arm64 (Metal), instead of the line above:
 #   uv sync --no-dev --locked --extra mlx --extra boltccl
-uv run --no-sync python -c "import exo_boltccl; print(exo_boltccl.is_available())"    # (True, '')
-```
-
-**Upgrading to exo-boltccl 0.6.0 after that install.** The `boltccl` extra installs the **old distribution name** (`exo-boltccl` 0.3.0), and the tag cannot change. The 0.6.0 wheel is a different distribution that installs the same `exo_boltccl` package, so remove the old one first (importing with both installed stops with an error that says so), and do not run `uv sync` afterwards without `--no-sync` or it installs the old wheel again:
-
-```sh
-uv pip uninstall --python .venv/bin/python exo-boltccl
-# Linux x86-64:
-uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsofthewall/exo-boltccl/releases/download/v0.6.0/exo_boltccl-0.6.0-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl
-# macOS arm64: use exo_boltccl-0.6.0-cp313-cp313-macosx_14_0_arm64.whl from the same release
 uv run --no-sync python -c "import exo_boltccl; print(exo_boltccl.__version__, exo_boltccl.core_info())"    # 0.6.0 and the selected core
 ```
 
-**Legacy: `tbccl-integration-v1` and a manual wheel.** The earlier integration tag has no extra; the adapter wheel is installed by hand. It stays available and unchanged:
+**Installing the wheel by hand.** To put the 0.6.0 wheel into another environment of that tag (for example one created without `--extra boltccl`), install it from the GitHub release with `--no-deps` so that exo's MLX environment is untouched:
 
 ```sh
-git clone --branch tbccl-integration-v1 --depth 1 https://github.com/tensorsofthewall/exo-fork.git
-cd exo-fork && (cd dashboard && npm install && npm run build)
-# Linux x86-64 (CUDA 13):
-uv sync --no-dev --extra mlx-cuda13
+# Linux x86-64:
 uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsofthewall/exo-boltccl/releases/download/v0.6.0/exo_boltccl-0.6.0-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl
-# macOS arm64 (Metal), instead of the two lines above:
-#   uv sync --no-dev --extra mlx
-#   uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsofthewall/exo-boltccl/releases/download/v0.6.0/exo_boltccl-0.6.0-cp313-cp313-macosx_14_0_arm64.whl
+# macOS arm64:
+uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsofthewall/exo-boltccl/releases/download/v0.6.0/exo_boltccl-0.6.0-cp313-cp313-macosx_14_0_arm64.whl
 ```
 
-With v1, a plain `uv sync` removes the manually installed wheel: later syncs use `uv sync --inexact ...`, or reinstall the wheel. [Installing](docs/getting-started/install.md) explains both paths.
+A plain `uv sync` without `--extra boltccl` removes a hand-installed wheel: synchronise with `uv sync --inexact ...` or reinstall it. A PyPI release of exo-boltccl is planned; `uv pip install exo-boltccl` works only after that publication, and it would still need an exo that carries the integration. Until then the GitHub release wheels and the extra above are the only installation paths ([installing](docs/getting-started/install.md)).
 
-**Optional check and sync helper.** The development line of exo-fork (`main`, not the `tbccl-integration-v3` tag) has `tools/setup_boltccl.py`: `check` reports, without changing anything, whether the tools are present and prints the exact `uv sync` command for your platform, `sync` runs that locked sync, and `doctor` prints the installed exo, adapter and BoltCCL runtime versions, the model directories and whether the discovery and API ports are free. It installs nothing system-wide and changes no network setting. Future integration tags will contain it; the commands above remain the supported path for the tag.
+**Coming from exo-tbccl (fork tags v1 to v3).** Those tags install the former distribution `exo-tbccl` (import name `exo_tbccl`), which cannot work with BoltCCL 0.9.0 and cannot be mixed with exo-boltccl. Uninstall it before moving to `boltccl-integration-v4` (`uv pip uninstall --python .venv/bin/python exo-tbccl`), preferably in a fresh checkout and environment. The historical install paths are kept under [Legacy](docs/getting-started/install.md#legacy-the-tbccl-integration-tags-and-exo-tbccl-030) and the rename in [migrating](docs/getting-started/migration.md).
+
+**Optional check and sync helper.** The fork's `tools/setup_boltccl.py` (part of `boltccl-integration-v4`) reports with `check`, without changing anything, whether the tools are present and prints the exact `uv sync` command for your platform, `sync` runs that locked sync, and `doctor` prints the installed exo, adapter and BoltCCL runtime versions, the model directories and whether the discovery and API ports are free. It installs nothing system-wide and changes no network setting.
 
 ## Verify the installation
 
 ```sh
-uv run --no-sync python -c "import exo_boltccl; print(exo_boltccl.__version__, exo_boltccl.is_available())"    # 0.3.0 (True, '') with the boltccl extra of tbccl-integration-v3; 0.6.0 (True, '') after installing the 0.6.0 wheel by hand
+uv run --no-sync python -c "import exo_boltccl; print(exo_boltccl.__version__, exo_boltccl.is_available())"    # 0.6.0 (True, '')
 ```
 
 `(False, reason)` says what is missing. Run it on every node.
