@@ -9,7 +9,7 @@ You need Python >= 3.13, an exo checkout with its virtual environment, and an in
 ## Building and testing
 
 ```sh
-TBCCL_ROOT=<installed tbccl prefix> uv pip install --python <exo venv>/bin/python -e .
+BOLTCCL_ROOT=<installed boltccl prefix> uv pip install --python <exo venv>/bin/python -e .
 <exo venv>/bin/python -m pytest -q -p no:asyncio tests
 ```
 
@@ -52,7 +52,7 @@ User-visible changes update the relevant documentation (`README.md` and `docs/`)
 
 ## Compatibility requirements
 
-- **TBCCL:** links only the C ABI v1 of an installed BoltCCL package; no C++ headers, no private symbols.
+- **BoltCCL:** links only the C ABI v1 of an installed BoltCCL package; no C++ headers, no private symbols.
 - **exo:** the integration follows the PipelineComm interface of the exo version it was validated against (see `README.md`).
 - **Opt-in fast paths** stay off by default; changing a default needs the same evidence as a new feature.
 

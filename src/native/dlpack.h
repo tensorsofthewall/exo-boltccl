@@ -1,6 +1,6 @@
 /* The DLPack v0.8 C structures (https://dmlc.github.io/dlpack/latest/c_api.html), declared here so the bridge needs no framework headers. */
-#ifndef EXO_TBCCL_DLPACK_H
-#define EXO_TBCCL_DLPACK_H
+#ifndef EXO_BOLTCCL_DLPACK_H
+#define EXO_BOLTCCL_DLPACK_H
 #include <stdint.h>
 
 #define EXO_DL_CPU 1

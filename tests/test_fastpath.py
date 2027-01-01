@@ -12,9 +12,9 @@ def _create(rank, world, ex, env=None):
     import os
 
     os.environ.update(env or {})
-    from exo_tbccl.group import TbcclPipelineComm
+    from exo_boltccl.group import BoltcclPipelineComm
 
-    return TbcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=30000)
+    return BoltcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=30000)
 
 
 # ---- receive pool ---------------------------------------------------------------------------------------------------------------------
@@ -46,7 +46,7 @@ def _w_pool_lifecycle(rank, world, ex, env):
 
 
 def test_pool_reuses_with_variable_shapes_and_stays_bounded():
-    res = run_world(2, _w_pool_lifecycle, {"EXO_TBCCL_RECV": "reuse"})
+    res = run_world(2, _w_pool_lifecycle, {"EXO_BOLTCCL_RECV": "reuse"})
     r = res[1]
     assert r["hits"] > 200 and r["misses"] <= 6 and r["peak_slots"] <= 6 and r["peak_bytes"] < 1 << 20, r
     assert res[0]["hits"] == 0
@@ -74,7 +74,7 @@ def _w_pool_lease_protocol(rank, world, ex, env):
 
 
 def test_leased_buffer_is_never_overwritten_before_step_complete():
-    assert run_world(2, _w_pool_lease_protocol, {"EXO_TBCCL_RECV": "reuse"})[1] is True
+    assert run_world(2, _w_pool_lease_protocol, {"EXO_BOLTCCL_RECV": "reuse"})[1] is True
 
 
 def _w_poison(rank, world, ex, env):
@@ -95,7 +95,7 @@ def _w_poison(rank, world, ex, env):
 
 
 def test_poison_control_overwrites_released_storage_only_at_step_complete():
-    res = run_world(2, _w_poison, {"EXO_TBCCL_RECV": "reuse", "EXO_TBCCL_RECV_POISON": "0xA5"})
+    res = run_world(2, _w_poison, {"EXO_BOLTCCL_RECV": "reuse", "EXO_BOLTCCL_RECV_POISON": "0xA5"})
     assert res[1] == (b"\x07\x07", b"\xa5\xa5")
 
 
@@ -137,7 +137,7 @@ def _w_chain(rank, world, ex, env, iters, dtype):
 @pytest.mark.parametrize("dtype", ["float32", "bfloat16"])
 def test_async_send_chain_is_bit_exact_vs_sync_and_bounded(world, dtype):
     base = run_world(world, _w_chain, {}, 300, dtype)
-    fast = run_world(world, _w_chain, {"EXO_TBCCL_ASYNC_SEND": "1", "EXO_TBCCL_RECV": "reuse"}, 300, dtype)
+    fast = run_world(world, _w_chain, {"EXO_BOLTCCL_ASYNC_SEND": "1", "EXO_BOLTCCL_RECV": "reuse"}, 300, dtype)
     assert [r[0] for r in fast] == [r[0] for r in base]
     for r, (digest, max_pending, (sub, reaped), left) in enumerate(fast):
         if r < world - 1:
@@ -151,7 +151,7 @@ def _w_async_failure(rank, world, ex, env, mode):
 
     import mlx.core as mx
 
-    from exo_tbccl.errors import TbcclError
+    from exo_boltccl.errors import BoltcclError
 
     comm = _create(rank, world, ex, env)
     if rank == 1:
@@ -165,7 +165,7 @@ def _w_async_failure(rank, world, ex, env, mode):
             if mode == "gather":
                 comm.all_gather(mx.zeros((4,), dtype=mx.float32))
             time.sleep(0.05)
-    except TbcclError as e:
+    except BoltcclError as e:
         return type(e).__name__, time.time() - t0, len(comm._async_sends)
     finally:
         comm.close()
@@ -174,9 +174,9 @@ def _w_async_failure(rank, world, ex, env, mode):
 
 @pytest.mark.parametrize("mode", ["send", "gather"])
 def test_async_send_failure_surfaces_as_structured_error(mode):
-    res = run_world(2, _w_async_failure, {"EXO_TBCCL_ASYNC_SEND": "1"}, mode, tolerate_exit=(1,))
+    res = run_world(2, _w_async_failure, {"EXO_BOLTCCL_ASYNC_SEND": "1"}, mode, tolerate_exit=(1,))
     name, elapsed, _ = res[0]
-    assert name in ("TbcclTransportError", "TbcclAbortedError", "TbcclTimeoutError"), res[0]
+    assert name in ("BoltcclTransportError", "BoltcclAbortedError", "BoltcclTimeoutError"), res[0]
     assert elapsed < 30
 
 
@@ -201,14 +201,14 @@ def _w_drop_and_close(rank, world, ex, env):
 
 
 def test_dropped_send_result_keeps_storage_alive_until_terminal():
-    assert run_world(2, _w_drop_and_close, {"EXO_TBCCL_ASYNC_SEND": "1"}) == [True, True]
+    assert run_world(2, _w_drop_and_close, {"EXO_BOLTCCL_ASYNC_SEND": "1"}) == [True, True]
 
 
 def _w_invalid_order(rank, world, ex, env):
     """Rank 0 sends then all_gathers; rank 1 all_gathers then receives: an order mismatch. It must fail or time out, never deliver wrong bytes."""
     import mlx.core as mx
 
-    from exo_tbccl.errors import TbcclError
+    from exo_boltccl.errors import BoltcclError
 
     comm = _create(rank, world, ex, env)
     payload = mx.full((4096,), 3, dtype=mx.float32)
@@ -221,14 +221,14 @@ def _w_invalid_order(rank, world, ex, env):
         ok_gather = bool(mx.array_equal(g[:4096], mx.full((4096,), 9, dtype=mx.float32)))
         x = comm.recv_like(payload, 0)
         return "completed", ok_gather and bool(mx.array_equal(x, payload))
-    except TbcclError as e:
+    except BoltcclError as e:
         return "error", type(e).__name__
     finally:
         comm.close()
 
 
 def test_invalid_p2p_collective_order_is_detected_or_correct():
-    res = run_world(2, _w_invalid_order, {"EXO_TBCCL_ASYNC_SEND": "1"}, timeout=90)
+    res = run_world(2, _w_invalid_order, {"EXO_BOLTCCL_ASYNC_SEND": "1"}, timeout=90)
     print(res)
     for r in res:
         # either the protocol rejected the mismatch, or every delivered byte is correct; silent corruption is the failure
@@ -253,7 +253,7 @@ def _w_premature_release(rank, world, ex, env):
 
 
 def test_poison_control_detects_a_premature_release_boundary():
-    res = run_world(2, _w_premature_release, {"EXO_TBCCL_RECV": "reuse", "EXO_TBCCL_RECV_POISON": "0xA5"})
+    res = run_world(2, _w_premature_release, {"EXO_BOLTCCL_RECV": "reuse", "EXO_BOLTCCL_RECV_POISON": "0xA5"})
     assert res[1] != 6.0  # the control is sensitive: a wrong boundary changes the output
 
 
@@ -277,7 +277,7 @@ def _w_cancel_with_outstanding_sends(rank, world, ex, env):
 
 
 def test_close_with_outstanding_async_sends_is_bounded_and_releases_everything():
-    res = run_world(2, _w_cancel_with_outstanding_sends, {"EXO_TBCCL_ASYNC_SEND": "1"}, timeout=120, tolerate_exit=(1,))
+    res = run_world(2, _w_cancel_with_outstanding_sends, {"EXO_BOLTCCL_ASYNC_SEND": "1"}, timeout=120, tolerate_exit=(1,))
     outstanding, elapsed, pending, detached = res[0]
     assert outstanding >= 1 and elapsed < 30 and pending == 0 and detached == 0, res[0]
 
@@ -309,7 +309,7 @@ def _w_instance_cycles(rank, world, ex, env, cycles):
 
 
 def test_repeated_create_close_cycles_with_every_fast_path_do_not_grow_threads_or_fds():
-    env = {"EXO_TBCCL_ASYNC_SEND": "1", "EXO_TBCCL_RECV": "reuse", "EXO_TBCCL_CUDA_MANAGED_MODE": "host"}
+    env = {"EXO_BOLTCCL_ASYNC_SEND": "1", "EXO_BOLTCCL_RECV": "reuse", "EXO_BOLTCCL_CUDA_MANAGED_MODE": "host"}
     for series in run_world(2, _w_instance_cycles, env, 8):
         assert series[-1][0] <= series[1][0] and series[-1][1] <= series[1][1] + 2, series
 
@@ -317,40 +317,40 @@ def test_repeated_create_close_cycles_with_every_fast_path_do_not_grow_threads_o
 @pytest.mark.parametrize("world", [2, 3, 4])
 @pytest.mark.parametrize("dtype", ["float32", "bfloat16"])
 def test_cpu_stream_destination_allocation_is_bit_exact_vs_gpu_stream(world, dtype):
-    """The per-token timeline work experiment: EXO_TBCCL_ALLOC_STREAM=cpu allocates fresh receive/all_gather destinations on the CPU stream. Every gathered stage output
+    """The per-token timeline work experiment: EXO_BOLTCCL_ALLOC_STREAM=cpu allocates fresh receive/all_gather destinations on the CPU stream. Every gathered stage output
     (computed on the GPU from the received storage) must hash identically to the default path."""
     base = run_world(world, _w_chain, {}, 200, dtype)
-    cpu = run_world(world, _w_chain, {"EXO_TBCCL_ALLOC_STREAM": "cpu"}, 200, dtype)
+    cpu = run_world(world, _w_chain, {"EXO_BOLTCCL_ALLOC_STREAM": "cpu"}, 200, dtype)
     assert [r[0] for r in cpu] == [r[0] for r in base]
 
 
 def test_alloc_stream_config_parsing(monkeypatch):
-    from exo_tbccl.config import FastPathConfig
+    from exo_boltccl.config import FastPathConfig
 
-    monkeypatch.delenv("EXO_TBCCL_ALLOC_STREAM", raising=False)
+    monkeypatch.delenv("EXO_BOLTCCL_ALLOC_STREAM", raising=False)
     assert FastPathConfig.from_env().alloc_cpu is False
-    monkeypatch.setenv("EXO_TBCCL_ALLOC_STREAM", "cpu")
+    monkeypatch.setenv("EXO_BOLTCCL_ALLOC_STREAM", "cpu")
     assert FastPathConfig.from_env().alloc_cpu is True
-    monkeypatch.setenv("EXO_TBCCL_ALLOC_STREAM", "gpu")
+    monkeypatch.setenv("EXO_BOLTCCL_ALLOC_STREAM", "gpu")
     assert FastPathConfig.from_env().alloc_cpu is False
 
 
 @pytest.mark.parametrize("world", [2, 3, 4])
 @pytest.mark.parametrize("dtype", ["float32", "bfloat16"])
 def test_wait_spin_is_bit_exact_vs_blocking_wait(world, dtype):
-    """Experiment: EXO_TBCCL_WAIT_SPIN_MS polls a pending Work before blocking (Metal only; a no-op on CUDA). Every gathered stage output must hash
+    """Experiment: EXO_BOLTCCL_WAIT_SPIN_MS polls a pending Work before blocking (Metal only; a no-op on CUDA). Every gathered stage output must hash
     identically to the blocking path, and the receive-pool bookkeeping must stay bounded."""
     base = run_world(world, _w_chain, {}, 200, dtype)
-    spin = run_world(world, _w_chain, {"EXO_TBCCL_WAIT_SPIN_MS": "50"}, 200, dtype)
+    spin = run_world(world, _w_chain, {"EXO_BOLTCCL_WAIT_SPIN_MS": "50"}, 200, dtype)
     assert [r[0] for r in spin] == [r[0] for r in base]
 
 
 def test_wait_spin_config_parsing(monkeypatch):
-    from exo_tbccl.config import FastPathConfig
+    from exo_boltccl.config import FastPathConfig
 
-    monkeypatch.delenv("EXO_TBCCL_WAIT_SPIN_MS", raising=False)
+    monkeypatch.delenv("EXO_BOLTCCL_WAIT_SPIN_MS", raising=False)
     assert FastPathConfig.from_env().wait_spin_ms == 0.0
-    monkeypatch.setenv("EXO_TBCCL_WAIT_SPIN_MS", "2.5")
+    monkeypatch.setenv("EXO_BOLTCCL_WAIT_SPIN_MS", "2.5")
     assert FastPathConfig.from_env().wait_spin_ms == 2.5
 
 
@@ -358,10 +358,10 @@ def test_metal_only_experiments_are_ignored_off_metal():
     """Linux safety (the CPU-stream allocation was +29% on CUDA): every Metal-only experiment must be inert unless Metal is available."""
     import mlx.core as mx
 
-    from exo_tbccl.config import FastPathConfig
-    from exo_tbccl.group import TbcclPipelineComm
+    from exo_boltccl.config import FastPathConfig
+    from exo_boltccl.group import BoltcclPipelineComm
 
-    comm = TbcclPipelineComm(object(), 0, 1, FastPathConfig(alloc_cpu=True, wait_spin_ms=5.0))
+    comm = BoltcclPipelineComm(object(), 0, 1, FastPathConfig(alloc_cpu=True, wait_spin_ms=5.0))
     metal = bool(mx.metal.is_available())
     assert comm._spin_s == (0.005 if metal else 0.0)
     probe = comm._alloc((1, 8), mx.float32)

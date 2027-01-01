@@ -1,12 +1,12 @@
-"""Per-step pipeline timeline for the diagnostic trace hook (``TBCCL_TRACE_TIMELINE=1`` together with ``TBCCL_B6_TRACE_DIR``; off otherwise).
+"""Per-step pipeline timeline for the diagnostic trace hook (``BOLTCCL_TRACE_TIMELINE=1`` together with ``BOLTCCL_B6_TRACE_DIR``; off otherwise).
 
-The hook wraps the points of exo's pipeline step that are the same for ``MlxRing`` and ``MlxTbccl`` (the first and last pipeline layer and the four ``PipelineComm`` methods the
-layers call) and, for ``MlxTbccl`` only, the internal stages of ``TbcclPipelineComm`` (destination allocation, borrow/export, submission, the blocking wait). A wrapped call appends
+The hook wraps the points of exo's pipeline step that are the same for ``MlxRing`` and ``MlxBoltccl`` (the first and last pipeline layer and the four ``PipelineComm`` methods the
+layers call) and, for ``MlxBoltccl`` only, the internal stages of ``BoltcclPipelineComm`` (destination allocation, borrow/export, submission, the blocking wait). A wrapped call appends
 one integer (``perf_counter_ns << 6 | event``) to an in-memory ``array('q')``: no formatting, no I/O and no lock in the decode path. A background thread appends the new slice to
 ``timeline-<pid>.bin`` about twice a second, so a runner that is killed loses at most the last half second. Timestamps come from the local monotonic clock only and are never
-compared across hosts. The tool imports nothing from the production ``exo_tbccl`` runtime at import time; it wraps the classes after exo imports them.
+compared across hosts. The tool imports nothing from the production ``exo_boltccl`` runtime at import time; it wraps the classes after exo imports them.
 
-Bounds: at most ``TBCCL_TRACE_TIMELINE_MAX_EVENTS`` events (default 8,000,000, 64 MiB on disk) are recorded per process; later events are dropped, counted, and the process is marked
+Bounds: at most ``BOLTCCL_TRACE_TIMELINE_MAX_EVENTS`` events (default 8,000,000, 64 MiB on disk) are recorded per process; later events are dropped, counted, and the process is marked
 ``truncated``. ``timeline-<pid>.json`` carries ``final: true`` only after the recorder was closed at interpreter exit, so a killed or crashed process is reported as partial.
 
 Events per decode step on one rank, in program order (a stage without a receive has no RECV events, the last stage no SEND events)::
@@ -28,7 +28,7 @@ import sys
 import threading
 import time
 
-SCHEMA = "tbccl-decode-timeline/1"
+SCHEMA = "boltccl-decode-timeline/1"
 EVENTS = {
     "FL_ENTER": 1, "FL_EXIT": 2, "RECV_ENTER": 3, "RECV_EXIT": 4, "LL_ENTER": 5, "STEP_COMPLETE": 6, "SEND_ENTER": 7, "SEND_EXIT": 8, "GATHER_ENTER": 9, "GATHER_EXIT": 10,
     "LL_EXIT": 11, "LL_EXIT_PREFILL": 12, "CPU_NS": 13, "NVCSW": 14, "NIVCSW": 15,
@@ -56,7 +56,7 @@ class Recorder:
         self.pid = os.getpid()
         self.buf = array.array("q")
         self.written = 0
-        self.max_events = int(os.environ.get("TBCCL_TRACE_TIMELINE_MAX_EVENTS", DEFAULT_MAX_EVENTS) or DEFAULT_MAX_EVENTS)
+        self.max_events = int(os.environ.get("BOLTCCL_TRACE_TIMELINE_MAX_EVENTS", DEFAULT_MAX_EVENTS) or DEFAULT_MAX_EVENTS)
         self.full = False
         self.backend: str | None = None
         self.rank: int | None = None
@@ -106,9 +106,9 @@ class Recorder:
             "perf_ns_at_start": self.t0_ns, "wall_ns_at_start": self.wall0_ns, "perf_ns_at_flush": time.perf_counter_ns(), "wall_ns_at_flush": time.time_ns(),
             "threads_seen": sorted(self.threads_seen), "events_written": self.written, "max_events": self.max_events, "truncated": self.full, "write_errors": self.write_errors,
             "final": self.final,
-            "tracing": {"TBCCL_TRACE_TIMELINE": os.environ.get("TBCCL_TRACE_TIMELINE"), "EXO_TBCCL_TRACE": os.environ.get("EXO_TBCCL_TRACE"),
-                        "exo_tbccl_env": {k: v for k, v in sorted(os.environ.items()) if k.startswith("EXO_TBCCL_")}},
-            "software": {"exo_tbccl": _version("exo-tbccl"), "mlx": _version("mlx"), "exo": _version("exo")},
+            "tracing": {"BOLTCCL_TRACE_TIMELINE": os.environ.get("BOLTCCL_TRACE_TIMELINE"), "EXO_BOLTCCL_TRACE": os.environ.get("EXO_BOLTCCL_TRACE"),
+                        "exo_boltccl_env": {k: v for k, v in sorted(os.environ.items()) if k.startswith("EXO_BOLTCCL_")}},
+            "software": {"exo_boltccl": _version("exo-boltccl"), "mlx": _version("mlx"), "exo": _version("exo")},
             "comms": [],
         }
         for c in list(self.comms):
@@ -213,9 +213,9 @@ def install(directory: str):
             if rec.backend is None:
                 rec.backend = "ring"
             comm_methods(module.MlxPipelineComm)
-        elif name == "exo_tbccl.group":
-            rec.backend = "tbccl"
-            cls = module.TbcclPipelineComm
+        elif name == "exo_boltccl.group":
+            rec.backend = "boltccl"
+            cls = module.BoltcclPipelineComm
             comm_methods(cls)
             cls._alloc = timed(cls._alloc, _E["ALLOC_ENTER"], _E["ALLOC_EXIT"])
             cls._submit = timed(cls._submit, _E["SUBMIT_ENTER"], _E["SUBMIT_EXIT"])

@@ -1,4 +1,4 @@
-"""Lifecycle, failure and threading validation of the Metal activity policy (EXO_TBCCL_ACTIVITY_MODE=step) on real communicators.
+"""Lifecycle, failure and threading validation of the Metal activity policy (EXO_BOLTCCL_ACTIVITY_MODE=step) on real communicators.
 
 Every test runs with the policy requested; on a host without Metal (Linux/CUDA, CPU) it must be inert (no helper thread, zero counters) and the same assertions on leaks hold.
 """
@@ -18,11 +18,11 @@ METAL = bool(mx.metal.is_available())
 def _create(rank, world, ex, duty="1.0"):
     import os
 
-    os.environ["EXO_TBCCL_ACTIVITY_MODE"] = "step"
-    os.environ["EXO_TBCCL_ACTIVITY_DUTY"] = duty
-    from exo_tbccl.group import TbcclPipelineComm
+    os.environ["EXO_BOLTCCL_ACTIVITY_MODE"] = "step"
+    os.environ["EXO_BOLTCCL_ACTIVITY_DUTY"] = duty
+    from exo_boltccl.group import BoltcclPipelineComm
 
-    return TbcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000)
+    return BoltcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000)
 
 
 def _gather(comm):
@@ -72,7 +72,7 @@ def _w_peer_dies(rank, world, ex, point):
 
     import numpy as np
 
-    from exo_tbccl.errors import TbcclError
+    from exo_boltccl.errors import BoltcclError
 
     comm = _create(rank, world, ex)
     _gather(comm)  # window open on rank 0 (it never receives)
@@ -93,7 +93,7 @@ def _w_peer_dies(rank, world, ex, point):
             _gather(comm)
         else:
             _gather(comm)
-    except TbcclError as e:
+    except BoltcclError as e:
         name = type(e).__name__
     act = comm._act
     comm.close()
@@ -108,7 +108,7 @@ def test_peer_death_with_activity_is_bounded_and_leaves_no_helper(point):
 
 
 def _w_abort_while_active(rank, world, ex):
-    from exo_tbccl.errors import TbcclError
+    from exo_boltccl.errors import BoltcclError
 
     comm = _create(rank, world, ex)
     _gather(comm)
@@ -122,7 +122,7 @@ def _w_abort_while_active(rank, world, ex):
     try:
         _gather(comm)
         name = "no error"
-    except TbcclError as e:
+    except BoltcclError as e:
         name = type(e).__name__
     still_open = bool(comm._act and comm._act.activity.is_open)
     act = comm._act
@@ -175,10 +175,10 @@ def _w_idle_thirty_seconds(rank, world, ex):
     stats = comm.activity_stats()
     ex("quiesce", b"")
     comm.close()
-    os.environ["EXO_TBCCL_ACTIVITY_MODE"] = "off"  # the same communicator without the policy: TBCCL's own idle CPU is the reference (it is not zero on every host)
-    from exo_tbccl.group import TbcclPipelineComm
+    os.environ["EXO_BOLTCCL_ACTIVITY_MODE"] = "off"  # the same communicator without the policy: BoltCCL's own idle CPU is the reference (it is not zero on every host)
+    from exo_boltccl.group import BoltcclPipelineComm
 
-    c2 = TbcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000)
+    c2 = BoltcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000)
     _gather(c2)
     time.sleep(0.3)
     off = _idle_cores(5.0)
@@ -196,7 +196,7 @@ def test_thirty_seconds_idle_costs_no_extra_cpu():
 
 
 def test_enable_disable_abort_stress_leaves_threads_at_baseline():
-    from exo_tbccl.step_activity import MetalActivityPolicy
+    from exo_boltccl.step_activity import MetalActivityPolicy
 
     base = threading.active_count()
     for i in range(40):
@@ -230,10 +230,10 @@ def _w_exact(rank, world, ex, mode):
     import mlx.core as mx_
     import numpy as np
 
-    _os.environ["EXO_TBCCL_ACTIVITY_MODE"] = mode
-    from exo_tbccl.group import TbcclPipelineComm
+    _os.environ["EXO_BOLTCCL_ACTIVITY_MODE"] = mode
+    from exo_boltccl.group import BoltcclPipelineComm
 
-    comm = TbcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=30000)
+    comm = BoltcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=30000)
     out = {}
     for name, dt in (("float32", mx_.float32), ("bfloat16", mx_.bfloat16)):
         for i in range(4):  # several steps so windows open and close between the collectives

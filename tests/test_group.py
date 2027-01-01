@@ -1,4 +1,4 @@
-"""TbcclPipelineComm over loopback, one process per rank (spawn), exchange mediated by the parent like an application's all-gather."""
+"""BoltcclPipelineComm over loopback, one process per rank (spawn), exchange mediated by the parent like an application's all-gather."""
 
 import pytest
 
@@ -8,9 +8,9 @@ ADV = "127.0.0.1"
 
 
 def _create(rank, world, ex):
-    from exo_tbccl.group import TbcclPipelineComm
+    from exo_boltccl.group import BoltcclPipelineComm
 
-    return TbcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000)
+    return BoltcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000)
 
 
 def _w_host_p2p(rank, world, ex):

@@ -2,7 +2,7 @@
 
     python benchmarks/transfer_integrity_probe.py --rank R --host <my ip> --peer <peer ip> [--port 29700] [--rows 1,138,2048] [--iters 1000,100,10] [--jitter-ms 15] [--out FILE]
 
-Why: in the real-model runs the first generated token flips between two bf16 candidates whose logits tie (a one-ulp difference), more often with default TBCCL than with Ring or the
+Why: in the real-model runs the first generated token flips between two bf16 candidates whose logits tie (a one-ulp difference), more often with default BoltCCL than with Ring or the
 STEP policy. A one-ulp perturbation could be ordinary run-to-run noise or a transfer-visibility/ordering fault (a stale element). This probe isolates the transport: payloads are
 produced ON THE DEVICE by integer arithmetic (exact in bf16, identical on Metal and CUDA), the receiver rebuilds the expected tensor on ITS device and compares it bit for bit
 (uint16 view) immediately after `recv_like` returns (consumed on the GPU at once), with random compute-like gaps between operations (the Mac is left in whatever scheduling state the
@@ -23,7 +23,7 @@ import mlx.core as mx
 sys.path.insert(0, __file__.rsplit("/", 2)[0] + "/examples")
 from two_host_fastpath import TcpExchange  # noqa: E402
 
-from exo_tbccl.group import TbcclPipelineComm  # noqa: E402
+from exo_boltccl.group import BoltcclPipelineComm  # noqa: E402
 
 HIDDEN = 5120
 
@@ -53,7 +53,7 @@ def main():
     a = ap.parse_args()
     rows_l, iters_l = [int(x) for x in a.rows.split(",")], [int(x) for x in a.iters.split(",")]
     ex = TcpExchange(a.rank, a.host, a.peer, a.port, timeout_s=600)
-    comm = TbcclPipelineComm.create(a.rank, 2, ex, bind_host=a.host, advertise_host=a.host, timeout_ms=600000)
+    comm = BoltcclPipelineComm.create(a.rank, 2, ex, bind_host=a.host, advertise_host=a.host, timeout_ms=600000)
     rng = random.Random(1234 + a.rank)
     peer = 1 - a.rank
     res = {"rank": a.rank, "host": socket.gethostname(), "patterns": {}}

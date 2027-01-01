@@ -2,7 +2,7 @@
 
     python benchmarks/real_model_two_host.py --rank R --host <my TB ip> --peer <peer TB ip> --split <layers on rank 0> --prompt medium --tokens 48 --chunk 512
 
-Run one per host (Mac inside a live ssh session; fast-path modes via EXO_TBCCL_* env on each host). Prints one JSON line. Rank 0 computes the unsharded
+Run one per host (Mac inside a live ssh session; fast-path modes via EXO_BOLTCCL_* env on each host). Prints one JSON line. Rank 0 computes the unsharded
 greedy reference on its own device; compare rank 0's and rank 1's `all_tokens` and the reference afterwards (cross-device numerics can legitimately
 diverge late in a long generation; the first tokens must agree).
 """
@@ -27,7 +27,7 @@ if __name__ == "__main__":
     ap.add_argument("--tokens", type=int, default=48)
     ap.add_argument("--chunk", type=int, default=512)
     ap.add_argument("--reps", type=int, default=0)
-    ap.add_argument("--backend", default="tbccl", choices=["tbccl", "ring", "null"])
+    ap.add_argument("--backend", default="boltccl", choices=["boltccl", "ring", "null"])
     ap.add_argument("--clock-port", type=int, default=0, help="align the hosts' clocks on this extra TCP port (0 = off)")
     ap.add_argument("--ring-ips", default="192.168.77.2,192.168.77.1", help="rank-ordered TB ips for the ring hostfile")
     a = ap.parse_args()

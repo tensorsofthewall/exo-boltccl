@@ -3,9 +3,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from exo_tbccl import bridge
-from exo_tbccl._loader import native
-from exo_tbccl.errors import TbcclUnsupportedError
+from exo_boltccl import bridge
+from exo_boltccl._loader import native
+from exo_boltccl.errors import BoltcclUnsupportedError
 
 
 def _exp(ptr=0x1000, data=0x2000, offset=64):
@@ -33,5 +33,5 @@ def test_metal_buffer_handle_convention_resolves_contents_plus_offset(monkeypatc
 def test_a_private_buffer_is_refused_not_guessed(monkeypatch):
     monkeypatch.setattr(bridge, "_metal_uses_buffer_handles", lambda: True)
     monkeypatch.setattr(bridge, "_objc_contents", lambda handle: 0)
-    with pytest.raises(TbcclUnsupportedError, match="not CPU-visible"):
+    with pytest.raises(BoltcclUnsupportedError, match="not CPU-visible"):
         bridge._export_address(_exp(), native.DL_METAL)

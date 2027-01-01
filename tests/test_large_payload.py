@@ -24,9 +24,9 @@ def _pattern(rows, rank, salt):
 def _w_large(rank, world, ex, sizes):
     import mlx.core as mx_
 
-    from exo_tbccl.group import TbcclPipelineComm
+    from exo_boltccl.group import BoltcclPipelineComm
 
-    comm = TbcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=60000)
+    comm = BoltcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=60000)
     ok = {}
     try:
         for rows in sizes:
@@ -70,13 +70,13 @@ def _w_repeated(rank, world, ex, cycles):
 
     import psutil
 
-    from exo_tbccl.group import TbcclPipelineComm
+    from exo_boltccl.group import BoltcclPipelineComm
 
     proc = psutil.Process()
     peer = 1 - rank
     base = None
     for i in range(cycles):
-        comm = TbcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=60000)
+        comm = BoltcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=60000)
         x = _pattern(577, rank, i)
         if rank == 0:
             comm.send(x, peer)

@@ -1,4 +1,4 @@
-"""Exo-BoltCCL (formerly exo-tbccl): BoltCCL as a heterogeneous pipeline data plane for exo (no PyTorch, no MLX C++ internals)."""
+"""Exo-BoltCCL (formerly exo-boltccl): BoltCCL as a heterogeneous pipeline data plane for exo (no PyTorch, no MLX C++ internals)."""
 
 from . import _migration
 
@@ -6,12 +6,12 @@ _migration.check()  # the renamed distribution must not be installed next to thi
 
 from . import errors
 from .errors import (
-    TbcclAbortedError,
-    TbcclDeviceError,
-    TbcclError,
-    TbcclTimeoutError,
-    TbcclTransportError,
-    TbcclUnsupportedError,
+    BoltcclAbortedError,
+    BoltcclDeviceError,
+    BoltcclError,
+    BoltcclTimeoutError,
+    BoltcclTransportError,
+    BoltcclUnsupportedError,
 )
 
 __version__ = "0.6.0"
@@ -25,25 +25,25 @@ def core_info() -> dict:
 
 
 def is_available() -> tuple[bool, str]:
-    """(True, "") when the native binding and a compatible TBCCL (C ABI 1) can be loaded."""
+    """(True, "") when the native binding and a compatible BoltCCL (C ABI 1) can be loaded."""
     try:
         from ._loader import native
 
         abi = native.abi_version()
     except Exception as e:  # noqa: BLE001 - any load failure means "unavailable"
         return False, f"{type(e).__name__}: {e}"
-    if abi != native.TBCCL_C_ABI_VERSION:
-        return False, f"TBCCL C ABI {abi} does not match the ABI this build targets ({native.TBCCL_C_ABI_VERSION})"
+    if abi != native.BOLTCCL_C_ABI_VERSION:
+        return False, f"BoltCCL C ABI {abi} does not match the ABI this build targets ({native.BOLTCCL_C_ABI_VERSION})"
     return True, ""
 
 
 __all__ = [
-    "TbcclAbortedError",
-    "TbcclDeviceError",
-    "TbcclError",
-    "TbcclTimeoutError",
-    "TbcclTransportError",
-    "TbcclUnsupportedError",
+    "BoltcclAbortedError",
+    "BoltcclDeviceError",
+    "BoltcclError",
+    "BoltcclTimeoutError",
+    "BoltcclTransportError",
+    "BoltcclUnsupportedError",
     "core_info",
     "errors",
     "is_available",

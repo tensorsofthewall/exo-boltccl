@@ -3,10 +3,10 @@
 
 It keeps exo's required call semantics (send returns an array to depend on; recv_like returns a materialized array of the template's shape/dtype;
 all_gather concatenates in rank order; step_complete exists) and exchanges real data, so the model's tokens stay identical. It is NOT a production
-backend and is never imported by exo or exo_tbccl: only benchmarks/real_model_loopback.py (`--backend null`) loads it.
+backend and is never imported by exo or exo_boltccl: only benchmarks/real_model_loopback.py (`--backend null`) loads it.
 
 Per payload it does the minimum a host must: evaluate the array, copy its bytes into shared memory (numpy view of the same-width unsigned alias),
-and on the receiving side build an mx.array from the bytes. Compare MlxRing / TbcclPipelineComm / null: if TbcclPipelineComm stays much slower
+and on the receiving side build an mx.array from the bytes. Compare MlxRing / BoltcclPipelineComm / null: if BoltcclPipelineComm stays much slower
 than null with essentially free transport, the bridge/synchronization is the cost; if not, it is not.
 """
 import time

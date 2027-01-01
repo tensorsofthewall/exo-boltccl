@@ -19,7 +19,7 @@ def _is_cuda_managed():
 @pytest.mark.parametrize("dtype", ["float32", "float16", "bfloat16"])
 @pytest.mark.parametrize("nbytes", [2048, 65536])
 def test_forced_host_direct_roundtrip(dtype, nbytes):
-    env = {"EXO_TBCCL_CUDA_MANAGED_MODE": "host"}
+    env = {"EXO_BOLTCCL_CUDA_MANAGED_MODE": "host"}
     res = run_world(2, pingpong, env, dtype, nbytes, 60)
     for r in res:
         assert r["copies"] == (0, 0)
@@ -27,11 +27,11 @@ def test_forced_host_direct_roundtrip(dtype, nbytes):
 
 
 def _fake_comm(monkeypatch, attrs, mode="auto", **cfg):
-    from exo_tbccl import _cuda_caps, group
-    from exo_tbccl.config import FastPathConfig
+    from exo_boltccl import _cuda_caps, group
+    from exo_boltccl.config import FastPathConfig
 
     monkeypatch.setattr(_cuda_caps, "device_caps", lambda ordinal: None if attrs is None else _cuda_caps.DeviceCaps(ordinal, attrs))
-    c = group.TbcclPipelineComm.__new__(group.TbcclPipelineComm)
+    c = group.BoltcclPipelineComm.__new__(group.BoltcclPipelineComm)
     c.config = FastPathConfig(managed_mode=mode, **cfg)
     c._managed_verified = {}
     return c

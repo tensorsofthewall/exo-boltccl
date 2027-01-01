@@ -1,10 +1,10 @@
-"""MLX array <-> TBCCL buffer bridge (DLPack, no PyTorch, no MLX C++ internals).
+"""MLX array <-> BoltCCL buffer bridge (DLPack, no PyTorch, no MLX C++ internals).
 
 Findings that shape this module (docs/mlx_dlpack_bridge.md): MLX reports the real device only through ``__dlpack_device__`` (CUDA arrays are
 CUDA *managed* memory, Metal arrays are Metal), its capsule always says CPU and cannot carry bfloat16, and ``array.view(mx.uint8)`` is a
 zero-copy alias on both platforms. A borrowed buffer is therefore a same-width unsigned view of an evaluated, row-contiguous array.
 
-A ``Borrow`` keeps the MLX array, its view and the DLPack export alive until ``release()``; the caller releases it only after the TBCCL Work
+A ``Borrow`` keeps the MLX array, its view and the DLPack export alive until ``release()``; the caller releases it only after the BoltCCL Work
 is terminal.
 """
 
@@ -15,19 +15,19 @@ import os
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from .errors import TbcclInvalidArgumentError, TbcclUnsupportedError
+from .errors import BoltcclInvalidArgumentError, BoltcclUnsupportedError
 from ._loader import native
 
 if TYPE_CHECKING:
     import mlx.core as mx
 
-log = logging.getLogger("exo_tbccl")
+log = logging.getLogger("exo_boltccl")
 
-MEMORY_HOST = native.TBCCL_MEMORY_HOST
-MEMORY_CUDA = native.TBCCL_MEMORY_CUDA
-MEMORY_METAL_SHARED = native.TBCCL_MEMORY_METAL_SHARED
+MEMORY_HOST = native.BOLTCCL_MEMORY_HOST
+MEMORY_CUDA = native.BOLTCCL_MEMORY_CUDA
+MEMORY_METAL_SHARED = native.BOLTCCL_MEMORY_METAL_SHARED
 
-# DLPack device type -> (TBCCL memory kind, label reported by trace/stats)
+# DLPack device type -> (BoltCCL memory kind, label reported by trace/stats)
 _KIND_BY_DEVICE: dict[int, tuple[int, str]] = {
     native.DL_CPU: (MEMORY_HOST, "host"),
     native.DL_CUDA_HOST: (MEMORY_HOST, "host"),
@@ -53,11 +53,11 @@ class CopyStats:
         self.direct_bytes += nbytes
 
 
-TRACE = os.environ.get("EXO_TBCCL_TRACE", "") not in ("", "0")
+TRACE = os.environ.get("EXO_BOLTCCL_TRACE", "") not in ("", "0")
 
 
 class Borrow:
-    """A TBCCL-ready view of an array's storage. Must outlive the Work that uses it."""
+    """A BoltCCL-ready view of an array's storage. Must outlive the Work that uses it."""
 
     __slots__ = ("owner", "view", "export", "ptr", "nbytes", "kind", "device", "label")
 
@@ -86,13 +86,13 @@ def _kind_for(device_type: int, device_id: int, managed_as_host: bool = False) -
     try:
         kind, label = _KIND_BY_DEVICE[device_type]
     except KeyError:
-        raise TbcclUnsupportedError(native.TBCCL_UNSUPPORTED, "bridge", f"unsupported DLPack device type {device_type}") from None
+        raise BoltcclUnsupportedError(native.BOLTCCL_UNSUPPORTED, "bridge", f"unsupported DLPack device type {device_type}") from None
     return kind, (device_id if kind == MEMORY_CUDA else -1), label
 
 
 # ---- MLX's Metal DLPack export -----------------------------------------------------------------------------------------------------
 # DLPack's Metal device type means ``data`` is an ``id<MTLBuffer>`` and ``byte_offset`` an offset into it. Older MLX builds exported the buffer's
-# CPU-visible contents address instead (what TBCCL's MetalShared memory needs); newer MLX (exo's pinned 0.32.4 development line) exports the
+# CPU-visible contents address instead (what BoltCCL's MetalShared memory needs); newer MLX (exo's pinned 0.32.4 development line) exports the
 # MTLBuffer handle. Reading a handle as if it were the contents corrupts memory, so the convention is established once per process by an
 # exact-content probe and anything unrecognized is refused rather than guessed.
 _PROBE = bytes(range(1, 65))
@@ -139,8 +139,8 @@ def _metal_uses_buffer_handles() -> bool:
                 if base and _read(base + exp.byte_offset, len(_PROBE)) == _PROBE:
                     _metal_handle_convention = True
                 else:
-                    raise TbcclUnsupportedError(
-                        native.TBCCL_UNSUPPORTED, "bridge",
+                    raise BoltcclUnsupportedError(
+                        native.BOLTCCL_UNSUPPORTED, "bridge",
                         "this MLX's Metal DLPack export is neither a CPU-visible address nor a shared MTLBuffer; refusing to guess")
         finally:
             exp.release()
@@ -148,12 +148,12 @@ def _metal_uses_buffer_handles() -> bool:
 
 
 def _export_address(exp: object, device_type: int) -> int:
-    """The CPU-visible address of an exported MLX array's first byte (what libtbccl is given for MetalShared memory)."""
+    """The CPU-visible address of an exported MLX array's first byte (what libboltccl is given for MetalShared memory)."""
     if device_type != native.DL_METAL or not _metal_uses_buffer_handles():
         return exp.ptr  # pyright: ignore[reportAttributeAccessIssue]
     base = _objc_contents(exp.data)  # pyright: ignore[reportAttributeAccessIssue]
     if not base:
-        raise TbcclUnsupportedError(native.TBCCL_UNSUPPORTED, "bridge", "the MTLBuffer behind this array is not CPU-visible (private storage); only shared storage can be borrowed")
+        raise BoltcclUnsupportedError(native.BOLTCCL_UNSUPPORTED, "bridge", "the MTLBuffer behind this array is not CPU-visible (private storage); only shared storage can be borrowed")
     return base + exp.byte_offset  # pyright: ignore[reportAttributeAccessIssue]
 
 
@@ -167,8 +167,8 @@ def borrow(array: object, stats: CopyStats | None = None, *, writable: bool = Fa
     For MLX the array is evaluated (the same ``mx.eval`` boundary exo's pipeline already requires) and made row-contiguous when it is not;
     that materialization is a payload-sized copy and is counted in ``stats.materialized_copies``.
 
-    ``managed_as_host`` (policy decided by the caller, never inferred here) describes a kDLCUDAManaged export to TBCCL as host memory.
-    ``__dlpack_device__`` stays authoritative for what the storage is; this only changes how TBCCL is told to touch it.
+    ``managed_as_host`` (policy decided by the caller, never inferred here) describes a kDLCUDAManaged export to BoltCCL as host memory.
+    ``__dlpack_device__`` stays authoritative for what the storage is; this only changes how BoltCCL is told to touch it.
 
     ``view_on_cpu`` (policy decided by the caller, Metal only) evaluates the metadata-only uint view on the CPU stream. A view evaluated on the default (GPU) stream is queued behind GPU work that
     is still running even though it moves no data. The producer evaluation above is unchanged and may still wait for GPU work, and MLX orders the CPU-stream view after its producer.
@@ -192,7 +192,7 @@ def borrow(array: object, stats: CopyStats | None = None, *, writable: bool = Fa
             exp = native.Export(probe)
         except native.NotContiguousError:
             if writable:
-                raise TbcclInvalidArgumentError(native.TBCCL_INVALID_ARGUMENT, "bridge", "receive destination must be row-contiguous") from None
+                raise BoltcclInvalidArgumentError(native.BOLTCCL_INVALID_ARGUMENT, "bridge", "receive destination must be row-contiguous") from None
             if stats is not None:
                 stats.materialized_copies += 1
             owner = mx.contiguous(arr)
@@ -202,10 +202,10 @@ def borrow(array: object, stats: CopyStats | None = None, *, writable: bool = Fa
             exp = native.Export(probe)
         if exp.device != (device_type, device_id):
             exp.release()
-            raise TbcclInvalidArgumentError(native.TBCCL_INVALID_ARGUMENT, "bridge", f"device changed while borrowing: {exp.device} vs {(device_type, device_id)}")
+            raise BoltcclInvalidArgumentError(native.BOLTCCL_INVALID_ARGUMENT, "bridge", f"device changed while borrowing: {exp.device} vs {(device_type, device_id)}")
         if exp.nbytes != arr.nbytes:
             exp.release()
-            raise TbcclInvalidArgumentError(native.TBCCL_INVALID_ARGUMENT, "bridge", f"byte count mismatch: view {exp.nbytes} vs array {arr.nbytes}")
+            raise BoltcclInvalidArgumentError(native.BOLTCCL_INVALID_ARGUMENT, "bridge", f"byte count mismatch: view {exp.nbytes} vs array {arr.nbytes}")
         try:
             address = _export_address(exp, device_type)
         except BaseException:
@@ -217,7 +217,7 @@ def borrow(array: object, stats: CopyStats | None = None, *, writable: bool = Fa
     device_type, device_id = exp.device
     try:
         kind, device, label = _kind_for(device_type, device_id, managed_as_host)
-    except TbcclUnsupportedError:
+    except BoltcclUnsupportedError:
         exp.release()
         raise
     return Borrow(array, None, exp, exp.ptr, exp.nbytes, kind, device, label)

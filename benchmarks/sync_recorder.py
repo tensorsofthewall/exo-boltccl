@@ -1,9 +1,9 @@
-"""The per-token timeline work measurement-only recorder: every mx.eval / mx.async_eval, every communication call and, for TbcclPipelineComm, every borrow, DLPack export
+"""The per-token timeline work measurement-only recorder: every mx.eval / mx.async_eval, every communication call and, for BoltcclPipelineComm, every borrow, DLPack export
 and native wait, with entry/exit timestamps (time.perf_counter_ns) and a SEMANTIC label.
 
 Not part of the library and not imported by it. Enable it from a driver with `install(comm, rank, backend)`; it patches mlx.core.eval/async_eval (exo's
-pipeline calls them through the module, so the patch sees every call), wraps the comm, and for a TbcclPipelineComm also patches exo_tbccl.group.borrow,
-the native Export constructor and TbcclPipelineComm.wait. Nothing it patches changes behaviour; it only timestamps and delegates.
+pipeline calls them through the module, so the patch sees every call), wraps the comm, and for a BoltcclPipelineComm also patches exo_boltccl.group.borrow,
+the native Export constructor and BoltcclPipelineComm.wait. Nothing it patches changes behaviour; it only timestamps and delegates.
 
 An eval's label is derived from the call site, not from the call: (file, qualified function, n-th `mx.eval(` line of that function) is looked up in
 `SITES`, so two textually identical `mx.eval(x)` lines in one function get different semantic names. Unknown sites keep `file:function`.
@@ -25,7 +25,7 @@ SITES: dict[tuple[str, str], list[str]] = {
     ("bridge.py", "borrow"): ["borrow_array_eval", "borrow_view_eval", "borrow_contiguous_eval", "borrow_contiguous_view_eval"],
     ("group.py", "recv_like"): ["recv_destination_eval"],
     ("group.py", "all_gather"): ["allgather_destination_eval"],
-    ("group.py", "TbcclPipelineComm._alloc"): ["destination_alloc_eval"],
+    ("group.py", "BoltcclPipelineComm._alloc"): ["destination_alloc_eval"],
     ("pipeline_comm.py", "MlxPipelineComm.flush_sends"): ["flush_async_eval"],
     # The remote-peer emulator: one eval per helper, named like the real pipeline's evals so
     # distributed_timeline.py reads both
@@ -188,9 +188,9 @@ class SyncRecorder:
 
         self._patch(mx, "eval", eval_)
         self._patch(mx, "async_eval", async_eval_)
-        if type(comm).__name__ == "TbcclPipelineComm":
-            import exo_tbccl.bridge as bridge
-            import exo_tbccl.group as group
+        if type(comm).__name__ == "BoltcclPipelineComm":
+            import exo_boltccl.bridge as bridge
+            import exo_boltccl.group as group
 
             orig_borrow = group.borrow
 
@@ -204,19 +204,19 @@ class SyncRecorder:
                 return rec.timed("dlpack_export", "native.Export(__dlpack__)", orig_export, probe)
 
             self._patch(bridge.native, "Export", export_)
-            orig_wait = group.TbcclPipelineComm.wait
+            orig_wait = group.BoltcclPipelineComm.wait
 
             def wait_(self_, t, *a, **kw):
                 s0 = self_.wait_stats.total_spin_us
                 t_in = time.perf_counter_ns()
                 try:
-                    return rec.timed("tbccl_wait", f"wait:{t.op}", orig_wait, self_, t, *a, **kw)
+                    return rec.timed("boltccl_wait", f"wait:{t.op}", orig_wait, self_, t, *a, **kw)
                 finally:
                     spun = self_.wait_stats.total_spin_us - s0
                     if spun > 0 and rec.phase == "decode":  # The caller's WAIT_SPIN interval (starts at wait entry, lasts `spun`)
                         rec.events.append((t_in, t_in + int(spun * 1e3), "wait_spin", f"wait_spin:{t.op}", 0, rec._completed, -1, threading.get_ident()))
 
-            self._patch(group.TbcclPipelineComm, "wait", wait_)
+            self._patch(group.BoltcclPipelineComm, "wait", wait_)
             policy = getattr(comm, "_act", None)
             if policy is not None:  # The runtime helper's open/close instants (it burns from an open to the next close)
                 sa = policy.activity
@@ -231,12 +231,12 @@ class SyncRecorder:
 
                 for nm in ("open", "close_window"):
                     setattr(sa, nm, wrap(getattr(sa, nm), nm))
-            orig_submit = group.TbcclPipelineComm._submit
+            orig_submit = group.BoltcclPipelineComm._submit
 
             def submit_(self_, op, peer, borrows, call):
-                return rec.timed("tbccl_submit", f"submit:{op}", orig_submit, self_, op, peer, borrows, call)
+                return rec.timed("boltccl_submit", f"submit:{op}", orig_submit, self_, op, peer, borrows, call)
 
-            self._patch(group.TbcclPipelineComm, "_submit", submit_)
+            self._patch(group.BoltcclPipelineComm, "_submit", submit_)
         return _CommProxy(comm, self)
 
     def uninstall(self) -> None:

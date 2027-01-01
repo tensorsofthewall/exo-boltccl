@@ -9,8 +9,8 @@ immediately runs a GPU computation that consumes it (y = x.astype(float32) * 2 +
 Variants (rank 0), timed from the moment the receive returned:
   fresh+eval   current path: recv_like (fresh mx.zeros destination) then exo's post-receive mx.eval(x), then the consumer
   fresh        the same without the post-receive mx.eval (the consumer's own eval does the work)
-  pool         receive-buffer reuse (EXO_TBCCL_RECV=reuse semantics) then the consumer
-  direct       NO TBCCL: a host memmove into a fresh evaluated MLX array's storage (borrowed writable), then the consumer
+  pool         receive-buffer reuse (EXO_BOLTCCL_RECV=reuse semantics) then the consumer
+  direct       NO BoltCCL: a host memmove into a fresh evaluated MLX array's storage (borrowed writable), then the consumer
   gpu          control: the same array written by a GPU computation (mx.full) and evaluated, then the consumer
 Per iteration three spans: receive_return -> graph built (host), graph built -> mx.eval(y) returned (GPU consumer incl. any pending work), total.
 """
@@ -38,13 +38,13 @@ def worker(rank, world, ex, iters, rounds, host):
     import mlx.core as mx
     import numpy as np
 
-    from exo_tbccl import bridge
-    from exo_tbccl.config import FastPathConfig
-    from exo_tbccl.group import TbcclPipelineComm
+    from exo_boltccl import bridge
+    from exo_boltccl.config import FastPathConfig
+    from exo_boltccl.group import BoltcclPipelineComm
 
     comms = {
-        "fresh+eval": TbcclPipelineComm.create(rank, world, ex, bind_host=host, advertise_host=host, timeout_ms=60000),
-        "pool": TbcclPipelineComm.create(rank, world, ex, bind_host=host, advertise_host=host, timeout_ms=60000, config=FastPathConfig(recv_reuse=True)),
+        "fresh+eval": BoltcclPipelineComm.create(rank, world, ex, bind_host=host, advertise_host=host, timeout_ms=60000),
+        "pool": BoltcclPipelineComm.create(rank, world, ex, bind_host=host, advertise_host=host, timeout_ms=60000, config=FastPathConfig(recv_reuse=True)),
     }
     comms["fresh"] = comms["fresh+eval"]
     order = ["fresh+eval", "fresh", "pool", "direct", "gpu"]

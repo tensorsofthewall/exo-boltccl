@@ -61,7 +61,7 @@ def main():
                     if dur > BLOCK_US: c["blocking_eval"] += 1
                 elif e["kind"] == "async_eval": c["async_eval"] += 1
                 elif e["kind"] == "dlpack_export": c["dlpack"] += 1
-                elif e["kind"] == "tbccl_wait": c["wait"] += 1
+                elif e["kind"] == "boltccl_wait": c["wait"] += 1
                 key = (e["kind"], e["label"])
                 s = seen.setdefault(key, [0, 0.0, 0.0]); s[0] += 1; s[1] += dur; s[2] += x
             for k in counts: counts[k].append(c[k])

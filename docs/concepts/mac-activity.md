@@ -4,9 +4,9 @@ On the real Mac and Linux link, a blocking BoltCCL wait can leave the Mac's pipe
 
 | Setting | What it does |
 |---|---|
-| `EXO_TBCCL_ACTIVITY_MODE=step` (alias `EXO_TBCCL_STEP_ACTIVITY=1`), `EXO_TBCCL_ACTIVITY_DUTY`, `EXO_TBCCL_ACTIVITY_MAX_MS` | a helper thread burns CPU in `memset` calls (GIL released, a private buffer, no tensor, `Work` or communicator access) while the pipeline waits for its input and computes. The window opens when a receive is posted (or, in a pipeline whose previous step had no receive, when an `all_gather` completes) and closes at the next `all_gather` submission, `barrier`, `any_true`, abort or close; a watchdog ends any window after `MAX_MS` (default 100) |
-| `EXO_TBCCL_WAIT_SPIN_MS=<ms>` | while a call waits for its `Work`, the calling thread polls it (GIL released per poll) for up to this budget before blocking; only while a `Work` is outstanding |
-| `EXO_TBCCL_PREALLOC_GATHER=1` | while a posted receive is in flight, the next `all_gather` destination (a fresh zeroed array) is built, so its allocation and evaluation leave the critical path; it is used only when its shape and dtype match, and an unused one is dropped on close. It uses no extra thread and no extra CPU |
+| `EXO_BOLTCCL_ACTIVITY_MODE=step` (alias `EXO_BOLTCCL_STEP_ACTIVITY=1`), `EXO_BOLTCCL_ACTIVITY_DUTY`, `EXO_BOLTCCL_ACTIVITY_MAX_MS` | a helper thread burns CPU in `memset` calls (GIL released, a private buffer, no tensor, `Work` or communicator access) while the pipeline waits for its input and computes. The window opens when a receive is posted (or, in a pipeline whose previous step had no receive, when an `all_gather` completes) and closes at the next `all_gather` submission, `barrier`, `any_true`, abort or close; a watchdog ends any window after `MAX_MS` (default 100) |
+| `EXO_BOLTCCL_WAIT_SPIN_MS=<ms>` | while a call waits for its `Work`, the calling thread polls it (GIL released per poll) for up to this budget before blocking; only while a `Work` is outstanding |
+| `EXO_BOLTCCL_PREALLOC_GATHER=1` | while a posted receive is in flight, the next `all_gather` destination (a fresh zeroed array) is built, so its allocation and evaluation leave the critical path; it is used only when its shape and dtype match, and an unused one is dropped on close. It uses no extra thread and no extra CPU |
 
 Both use no CPU when idle, have hard bounds, and leave failure paths unchanged. Neither is the default because their effect depends on the orientation of the pipeline and costs CPU (about one busy core during decode for the activity helper): in a real 27-billion-parameter two-node run, the default BoltCCL decode was about 5% slower than MlxRing, and with the activity policy it was 1 to 4 ms per token faster. Lowering the duty below 1.0 loses the effect on the real link.
 
@@ -18,10 +18,10 @@ Qwen3-0.6B (8-bit), two stages, a Linux CUDA host and an Apple-silicon Mac over 
 |---|---|---|
 | MlxRing (exo's own backend) | 6.91 | 8.71 |
 | BoltCCL default | 9.57 | 11.87 |
-| `EXO_TBCCL_ACTIVITY_MODE=step` | 8.53 | 9.63 |
-| step + `EXO_TBCCL_WAIT_SPIN_MS=8` | 8.05 | 8.73 |
-| `EXO_TBCCL_PREALLOC_GATHER=1` | 9.46 | 11.27 |
-| step + `EXO_TBCCL_PREALLOC_GATHER=1` | 7.75 | 9.55 |
+| `EXO_BOLTCCL_ACTIVITY_MODE=step` | 8.53 | 9.63 |
+| step + `EXO_BOLTCCL_WAIT_SPIN_MS=8` | 8.05 | 8.73 |
+| `EXO_BOLTCCL_PREALLOC_GATHER=1` | 9.46 | 11.27 |
+| step + `EXO_BOLTCCL_PREALLOC_GATHER=1` | 7.75 | 9.55 |
 
 What to take from it:
 

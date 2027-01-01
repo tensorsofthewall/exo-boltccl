@@ -1,4 +1,4 @@
-"""Metal correctness stress for the CPU-stream borrow view (EXO_TBCCL_ALLOC_STREAM=cpu), real Metal storage, two ranks over loopback on one Mac.
+"""Metal correctness stress for the CPU-stream borrow view (EXO_BOLTCCL_ALLOC_STREAM=cpu), real Metal storage, two ranks over loopback on one Mac.
 
 Every payload is a known pattern produced on the GPU behind a deliberately busy queue and compared byte for byte with an independently computed expectation. A spy on ``mlx.core.view``
 proves which path ran: with the flag on the borrow's views are evaluated on the CPU stream (and never on the GPU stream), with it off they never are. The iteration count is
@@ -19,10 +19,10 @@ SIZES = (512, 32768, 262144)
 
 
 def _create(rank, world, ex, flag, reuse):
-    from exo_tbccl.config import FastPathConfig
-    from exo_tbccl.group import TbcclPipelineComm
+    from exo_boltccl.config import FastPathConfig
+    from exo_boltccl.group import BoltcclPipelineComm
 
-    return TbcclPipelineComm.create(rank, world, ex, bind_host="127.0.0.1", advertise_host="127.0.0.1", timeout_ms=30000, config=FastPathConfig(alloc_cpu=flag, recv_reuse=reuse))
+    return BoltcclPipelineComm.create(rank, world, ex, bind_host="127.0.0.1", advertise_host="127.0.0.1", timeout_ms=30000, config=FastPathConfig(alloc_cpu=flag, recv_reuse=reuse))
 
 
 class _Spy:
@@ -152,7 +152,7 @@ def _w_stress(rank, world, ex, flag, reuse, iters):
         comm.barrier()
 
         # D. rapid object allocation and release; no leaked borrows or growing device memory
-        from exo_tbccl.bridge import borrow
+        from exo_boltccl.bridge import borrow
 
         gc.collect()
         m0 = mx.get_active_memory()
@@ -214,7 +214,7 @@ def _w_fail(rank, world, ex, mode):
 
     import mlx.core as mx
 
-    from exo_tbccl.errors import TbcclError
+    from exo_boltccl.errors import BoltcclError
 
     comm = _create(rank, world, ex, True, False)
     spy = _Spy()
@@ -230,7 +230,7 @@ def _w_fail(rank, world, ex, mode):
             try:
                 comm.wait(t)
                 return {"kind": "no error"}
-            except TbcclError as e:
+            except BoltcclError as e:
                 return {"kind": type(e).__name__, "terminal": t.terminal, "borrows_released": all(b.export is None for b in t.borrows), "cpu_views": spy.cpu}
         if rank == 1:
             time.sleep(0.5)
@@ -241,7 +241,7 @@ def _w_fail(rank, world, ex, mode):
         try:
             comm.wait(comm.recv_into_async(dest, 1))
             return {"kind": "no error"}
-        except TbcclError as e:
+        except BoltcclError as e:
             return {"kind": type(e).__name__, "dt": time.time() - t0, "peer": e.peer, "cpu_views": spy.cpu}
     finally:
         spy.restore()
@@ -252,7 +252,7 @@ def _w_fail(rank, world, ex, mode):
 def test_failures_with_cpu_stream_destinations_are_structured_and_release_borrows(mode):
     res = run_world(2, _w_fail, mode, timeout=180, tolerate_exit=[1] if mode == "peer_death" else [])
     r = res[0]
-    assert r["kind"] in ("TbcclAbortedError", "TbcclTransportError", "TbcclTimeoutError"), r
+    assert r["kind"] in ("BoltcclAbortedError", "BoltcclTransportError", "BoltcclTimeoutError"), r
     assert r["cpu_views"] > 0, r
     if mode == "abort":
         assert r["terminal"] and r["borrows_released"], r

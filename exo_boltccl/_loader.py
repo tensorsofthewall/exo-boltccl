@@ -4,7 +4,7 @@ A wheel can carry two compiled modules built from the same source: ``_native`` (
 the system C runtime) and ``_native_rdma`` (linked against a BoltCCL with the native Verbs transport, which needs ``libibverbs.so.1`` on Linux or
 ``/usr/lib/librdma.dylib`` on macOS at load time). Rules:
 
-1. ``EXO_TBCCL_CORE=tcp`` selects ``_native``; ``EXO_TBCCL_CORE=native`` requires ``_native_rdma`` (a missing module or library is an ImportError).
+1. ``EXO_BOLTCCL_CORE=tcp`` selects ``_native``; ``EXO_BOLTCCL_CORE=native`` requires ``_native_rdma`` (a missing module or library is an ImportError).
 2. Otherwise ``_native_rdma`` is used when it is in the wheel and the system RDMA library loads; otherwise ``_native``.
 3. Once ``_native_rdma`` is selected, a failure to import it is raised, never replaced by ``_native``.
 
@@ -18,7 +18,7 @@ import sys
 
 from .errors import error_for
 
-_FORCE = "EXO_TBCCL_CORE"
+_FORCE = "EXO_BOLTCCL_CORE"
 
 
 def _rdma_library() -> str:
@@ -65,7 +65,7 @@ def load():
         raise
     has_native = bool(module.core_has_native())
     if name == "_native_rdma" and not has_native:
-        raise ImportError("exo_tbccl._native_rdma was not built against a BoltCCL with the native transport; the installation is inconsistent")
+        raise ImportError("exo_boltccl._native_rdma was not built against a BoltCCL with the native transport; the installation is inconsistent")
     return module, ("native" if has_native else "tcp"), reason
 
 

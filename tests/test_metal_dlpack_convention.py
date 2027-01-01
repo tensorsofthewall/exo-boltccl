@@ -1,4 +1,4 @@
-"""MLX's Metal DLPack export: the bridge must hand libtbccl the CPU-visible address of an array's first byte whichever convention this MLX uses.
+"""MLX's Metal DLPack export: the bridge must hand libboltccl the CPU-visible address of an array's first byte whichever convention this MLX uses.
 
 Older MLX builds export the MTLBuffer's contents address in ``data``; newer ones export the ``id<MTLBuffer>`` handle (DLPack's own convention for the Metal device)
 with the array's offset in ``byte_offset``. Reading a handle as if it were the contents corrupted memory (segmentation faults in the pipeline). These checks
@@ -12,7 +12,7 @@ import pytest
 mx = pytest.importorskip("mlx.core")
 pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="Metal arrays exist only on macOS")
 
-from exo_tbccl import bridge  # noqa: E402
+from exo_boltccl import bridge  # noqa: E402
 
 
 def _bytes_at(b):

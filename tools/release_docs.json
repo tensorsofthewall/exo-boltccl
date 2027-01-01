@@ -15,9 +15,9 @@
   ],
   "exclude_reason": "Validation reports, decision records, the changelog page and the benchmark results page record what was true or measured for an earlier version and must keep those versions. They are not scanned for release URLs or artifact names.",
   "versions": {
-    "bundled_tbccl": "0.8.0",
+    "bundled_boltccl": "0.8.0",
     "fork_extra_wheel": "0.3.0",
-    "fork_extra_bundled_tbccl": "0.6.0"
+    "fork_extra_bundled_boltccl": "0.6.0"
   },
   "statements": [
     {
@@ -28,27 +28,27 @@
     },
     {
       "file": "README.md",
-      "find": "(?:TBCCL|BoltCCL) (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) in the 0\\.6\\.0 wheel",
-      "expect": "version:bundled_tbccl",
-      "describe": "README TBCCL bundled in the current wheel"
+      "find": "(?:BoltCCL|BoltCCL) (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) in the 0\\.6\\.0 wheel",
+      "expect": "version:bundled_boltccl",
+      "describe": "README BoltCCL bundled in the current wheel"
     },
     {
       "file": "README.md",
-      "find": "(?:TBCCL|BoltCCL) (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) in the 0\\.3\\.0 wheel",
-      "expect": "version:fork_extra_bundled_tbccl",
-      "describe": "README TBCCL bundled in the fork-installed wheel"
+      "find": "(?:BoltCCL|BoltCCL) (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) in the 0\\.3\\.0 wheel",
+      "expect": "version:fork_extra_bundled_boltccl",
+      "describe": "README BoltCCL bundled in the fork-installed wheel"
     },
     {
       "file": "README.md",
-      "find": "The `tbccl` extra installs the (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) release wheel",
+      "find": "The `boltccl` extra installs the (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) release wheel",
       "expect": "version:fork_extra_wheel",
-      "describe": "README wheel installed by the fork's tbccl extra"
+      "describe": "README wheel installed by the fork's boltccl extra"
     },
     {
       "file": "README.md",
-      "find": "# (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) \\(True, ''\\) with the tbccl extra",
+      "find": "# (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) \\(True, ''\\) with the boltccl extra",
       "expect": "version:fork_extra_wheel",
-      "describe": "README expected version with the tbccl extra"
+      "describe": "README expected version with the boltccl extra"
     },
     {
       "file": "README.md",
@@ -72,13 +72,13 @@
       "file": "docs/getting-started/install.md",
       "find": "resolved to the published (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) release wheel",
       "expect": "version:fork_extra_wheel",
-      "describe": "installation page wheel installed by the fork's tbccl extra"
+      "describe": "installation page wheel installed by the fork's boltccl extra"
     },
     {
       "file": "docs/getting-started/install.md",
       "find": "installs exactly one extra package \\(`exo-boltccl (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?)`",
       "expect": "version:fork_extra_wheel",
-      "describe": "installation page package installed by the tbccl extra"
+      "describe": "installation page package installed by the boltccl extra"
     },
     {
       "file": "docs/getting-started/install.md",
@@ -88,21 +88,21 @@
     },
     {
       "file": "docs/getting-started/install.md",
-      "find": "; (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) \\(True, ''\\) with the tbccl extra",
+      "find": "; (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) \\(True, ''\\) with the boltccl extra",
       "expect": "version:fork_extra_wheel",
-      "describe": "expected version with the tbccl extra"
+      "describe": "expected version with the boltccl extra"
     },
     {
       "file": "docs/getting-started/install.md",
-      "find": "The 0\\.6\\.0 wheel bundles (?:TBCCL|BoltCCL) (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?)",
-      "expect": "version:bundled_tbccl",
-      "describe": "installation page TBCCL bundled in the current wheel"
+      "find": "The 0\\.6\\.0 wheel bundles (?:BoltCCL|BoltCCL) (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?)",
+      "expect": "version:bundled_boltccl",
+      "describe": "installation page BoltCCL bundled in the current wheel"
     },
     {
       "file": "docs/guides/verify-active.md",
-      "find": "# (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) \\(True, ''\\) with the tbccl extra",
+      "find": "# (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) \\(True, ''\\) with the boltccl extra",
       "expect": "version:fork_extra_wheel",
-      "describe": "verify page expected version with the tbccl extra"
+      "describe": "verify page expected version with the boltccl extra"
     },
     {
       "file": "docs/reference/compatibility.md",
@@ -112,9 +112,9 @@
     },
     {
       "file": "docs/reference/compatibility.md",
-      "find": "The 0\\.6\\.0 wheel bundles (?:TBCCL|BoltCCL) (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?)",
-      "expect": "version:bundled_tbccl",
-      "describe": "compatibility page TBCCL bundled in the current wheel"
+      "find": "The 0\\.6\\.0 wheel bundles (?:BoltCCL|BoltCCL) (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?)",
+      "expect": "version:bundled_boltccl",
+      "describe": "compatibility page BoltCCL bundled in the current wheel"
     },
     {
       "file": "MAINTENANCE.md",
@@ -124,9 +124,9 @@
     },
     {
       "file": "MAINTENANCE.md",
-      "find": "(?:TBCCL|BoltCCL) (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) bundled",
-      "expect": "version:bundled_tbccl",
-      "describe": "MAINTENANCE bundled TBCCL"
+      "find": "(?:BoltCCL|BoltCCL) (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) bundled",
+      "expect": "version:bundled_boltccl",
+      "describe": "MAINTENANCE bundled BoltCCL"
     }
   ],
   "allow": []

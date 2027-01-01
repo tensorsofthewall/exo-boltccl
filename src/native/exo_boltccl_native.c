@@ -1,7 +1,7 @@
-/* exo_tbccl._native: a thin CPython binding of the TBCCL C ABI v1 (include/tbccl/tbccl.h) plus a DLPack consumer.
+/* exo_boltccl._native: a thin CPython binding of the BoltCCL C ABI v1 (include/boltccl/boltccl.h) plus a DLPack consumer.
  *
  * Design rules:
- *   - Only the stable C ABI is used; no TBCCL C++ header or symbol.
+ *   - Only the stable C ABI is used; no BoltCCL C++ header or symbol.
  *   - Every blocking call (bootstrap completion, Work waits) releases the GIL.
  *   - No Python finalizer is needed for correctness: handles have explicit close(); the dealloc paths only release what close() would.
  *   - Errors are raised through a Python factory (set_error_factory) from the structured result code, never by parsing text.
@@ -10,31 +10,31 @@
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
 /* The same source builds two modules: _native (linked against a TCP-only BoltCCL) and _native_rdma (linked against a BoltCCL with the native Verbs transport;
-   CMakeLists.txt defines EXO_TBCCL_MODULE and EXO_TBCCL_CORE_NATIVE for it). exo_tbccl/_loader.py chooses between them at import. */
-#ifndef EXO_TBCCL_MODULE
-#define EXO_TBCCL_MODULE _native
+   CMakeLists.txt defines EXO_BOLTCCL_MODULE and EXO_BOLTCCL_CORE_NATIVE for it). exo_boltccl/_loader.py chooses between them at import. */
+#ifndef EXO_BOLTCCL_MODULE
+#define EXO_BOLTCCL_MODULE _native
 #endif
-#define EXO_TBCCL_STR_(x) #x
-#define EXO_TBCCL_STR(x) EXO_TBCCL_STR_(x)
-#define EXO_TBCCL_INIT_(m) PyInit_##m
-#define EXO_TBCCL_INIT(m) EXO_TBCCL_INIT_(m)
+#define EXO_BOLTCCL_STR_(x) #x
+#define EXO_BOLTCCL_STR(x) EXO_BOLTCCL_STR_(x)
+#define EXO_BOLTCCL_INIT_(m) PyInit_##m
+#define EXO_BOLTCCL_INIT(m) EXO_BOLTCCL_INIT_(m)
 #include <stdint.h>
 #include <string.h>
-#include <tbccl/tbccl.h>
+#include <boltccl/boltccl.h>
 
 #include "dlpack.h"
 
 static PyObject *g_error_factory = NULL;
 static PyObject *g_not_contiguous = NULL;
 
-static void raise_result(tbcclResult_t code, const char *op, const char *detail) {
+static void raise_result(boltcclResult_t code, const char *op, const char *detail) {
     PyObject *exc = NULL;
     if (g_error_factory != NULL) {
         exc = PyObject_CallFunction(g_error_factory, "isz", (int)code, op, detail);
     }
     if (exc == NULL) {
         if (!PyErr_Occurred()) {
-            PyErr_Format(PyExc_RuntimeError, "%s: tbccl result %d (%s)", op, (int)code, tbcclGetResultString(code));
+            PyErr_Format(PyExc_RuntimeError, "%s: boltccl result %d (%s)", op, (int)code, boltcclGetResultString(code));
         }
         return;
     }
@@ -44,8 +44,8 @@ static void raise_result(tbcclResult_t code, const char *op, const char *detail)
 
 #define CHECK_API(call, op)                                                       \
     do {                                                                          \
-        tbcclResult_t _r = (call);                                                \
-        if (_r != TBCCL_SUCCESS) {                                                \
+        boltcclResult_t _r = (call);                                                \
+        if (_r != BOLTCCL_SUCCESS) {                                                \
             raise_result(_r, (op), NULL);                                         \
             goto fail;                                                            \
         }                                                                         \
@@ -223,21 +223,21 @@ static PyType_Slot export_slots[] = {{Py_tp_new, export_new},
                                      {Py_tp_getset, export_getset},
                                      {Py_tp_methods, export_methods},
                                      {0, NULL}};
-static PyType_Spec export_spec = {"exo_tbccl._native.Export", sizeof(ExportObject), 0, Py_TPFLAGS_DEFAULT, export_slots};
+static PyType_Spec export_spec = {"exo_boltccl._native.Export", sizeof(ExportObject), 0, Py_TPFLAGS_DEFAULT, export_slots};
 static PyTypeObject *ExportType = NULL;
 
 /* ------------------------------------------------------------------ Work */
 
 typedef struct {
     PyObject_HEAD
-    tbcclWork_t work;
+    boltcclWork_t work;
 } WorkObject;
 static PyTypeObject *WorkType = NULL;
 
-static PyObject *work_wrap(tbcclWork_t w) {
+static PyObject *work_wrap(boltcclWork_t w) {
     WorkObject *o = PyObject_New(WorkObject, WorkType);
     if (o == NULL) {
-        tbcclWorkDestroy(w);
+        boltcclWorkDestroy(w);
         return NULL;
     }
     o->work = w;
@@ -247,7 +247,7 @@ static PyObject *work_wrap(tbcclWork_t w) {
 static void work_dealloc(PyObject *o) {
     WorkObject *self = (WorkObject *)o;
     PyTypeObject *tp = Py_TYPE(o);
-    if (self->work != NULL) tbcclWorkDestroy(self->work); /* drops the handle only; never cancels, never releases buffer obligations */
+    if (self->work != NULL) boltcclWorkDestroy(self->work); /* drops the handle only; never cancels, never releases buffer obligations */
     PyObject_Free(o);
     Py_DECREF(tp);
 }
@@ -266,20 +266,20 @@ static PyObject *work_wait(PyObject *o, PyObject *args) {
     PyObject *timeout = Py_None;
     if (!PyArg_ParseTuple(args, "|O", &timeout)) return NULL;
     if (work_check(self) != 0) return NULL;
-    tbcclResult_t api, op = TBCCL_SUCCESS;
+    boltcclResult_t api, op = BOLTCCL_SUCCESS;
     int32_t done = 0;
-    tbcclWork_t w = self->work;
+    boltcclWork_t w = self->work;
     if (timeout == Py_None) {
-        Py_BEGIN_ALLOW_THREADS api = tbcclWorkWait(w, &op);
+        Py_BEGIN_ALLOW_THREADS api = boltcclWorkWait(w, &op);
         done = 1;
         Py_END_ALLOW_THREADS
     } else {
         unsigned long long ms = PyLong_AsUnsignedLongLong(timeout);
         if (PyErr_Occurred()) return NULL;
-        Py_BEGIN_ALLOW_THREADS api = tbcclWorkWaitFor(w, (uint64_t)ms, &done, &op);
+        Py_BEGIN_ALLOW_THREADS api = boltcclWorkWaitFor(w, (uint64_t)ms, &done, &op);
         Py_END_ALLOW_THREADS
     }
-    if (api != TBCCL_SUCCESS) {
+    if (api != BOLTCCL_SUCCESS) {
         raise_result(api, "work.wait", NULL);
         return NULL;
     }
@@ -291,9 +291,9 @@ static PyObject *work_test(PyObject *o, PyObject *unused) {
     WorkObject *self = (WorkObject *)o;
     if (work_check(self) != 0) return NULL;
     int32_t done = 0;
-    tbcclResult_t op = TBCCL_SUCCESS;
-    tbcclResult_t api = tbcclWorkTest(self->work, &done, &op);
-    if (api != TBCCL_SUCCESS) {
+    boltcclResult_t op = BOLTCCL_SUCCESS;
+    boltcclResult_t api = boltcclWorkTest(self->work, &done, &op);
+    if (api != BOLTCCL_SUCCESS) {
         raise_result(api, "work.test", NULL);
         return NULL;
     }
@@ -305,17 +305,17 @@ static PyObject *work_error_string(PyObject *o, PyObject *unused) {
     WorkObject *self = (WorkObject *)o;
     if (work_check(self) != 0) return NULL;
     size_t required = 0;
-    tbcclResult_t api = tbcclWorkGetErrorString(self->work, NULL, 0, &required);
-    if (api != TBCCL_SUCCESS) {
+    boltcclResult_t api = boltcclWorkGetErrorString(self->work, NULL, 0, &required);
+    if (api != BOLTCCL_SUCCESS) {
         raise_result(api, "work.error_string", NULL);
         return NULL;
     }
     if (required <= 1) return PyUnicode_FromString("");
     char *buf = (char *)PyMem_Malloc(required);
     if (buf == NULL) return PyErr_NoMemory();
-    api = tbcclWorkGetErrorString(self->work, buf, required, &required);
-    PyObject *res = (api == TBCCL_SUCCESS) ? PyUnicode_DecodeUTF8(buf, (Py_ssize_t)strlen(buf), "replace") : NULL;
-    if (api != TBCCL_SUCCESS) raise_result(api, "work.error_string", NULL);
+    api = boltcclWorkGetErrorString(self->work, buf, required, &required);
+    PyObject *res = (api == BOLTCCL_SUCCESS) ? PyUnicode_DecodeUTF8(buf, (Py_ssize_t)strlen(buf), "replace") : NULL;
+    if (api != BOLTCCL_SUCCESS) raise_result(api, "work.error_string", NULL);
     PyMem_Free(buf);
     return res;
 }
@@ -324,9 +324,9 @@ static PyObject *work_close(PyObject *o, PyObject *unused) {
     (void)unused;
     WorkObject *self = (WorkObject *)o;
     if (self->work != NULL) {
-        tbcclWork_t w = self->work;
+        boltcclWork_t w = self->work;
         self->work = NULL;
-        tbcclWorkDestroy(w);
+        boltcclWorkDestroy(w);
     }
     Py_RETURN_NONE;
 }
@@ -338,13 +338,13 @@ static PyMethodDef work_methods[] = {
     {"close", work_close, METH_NOARGS, "drop the handle (does not cancel the operation)"},
     {NULL, NULL, 0, NULL}};
 static PyType_Slot work_slots[] = {{Py_tp_dealloc, work_dealloc}, {Py_tp_methods, work_methods}, {0, NULL}};
-static PyType_Spec work_spec = {"exo_tbccl._native.Work", sizeof(WorkObject), 0, Py_TPFLAGS_DEFAULT, work_slots};
+static PyType_Spec work_spec = {"exo_boltccl._native.Work", sizeof(WorkObject), 0, Py_TPFLAGS_DEFAULT, work_slots};
 
 /* ------------------------------------------------------------------ Comm */
 
 typedef struct {
     PyObject_HEAD
-    tbcclComm_t comm;
+    boltcclComm_t comm;
 } CommObject;
 static PyTypeObject *CommType = NULL;
 
@@ -360,16 +360,16 @@ static void comm_dealloc(PyObject *o) {
     CommObject *self = (CommObject *)o;
     PyTypeObject *tp = Py_TYPE(o);
     if (self->comm != NULL) {
-        tbcclComm_t c = self->comm;
+        boltcclComm_t c = self->comm;
         self->comm = NULL;
-        Py_BEGIN_ALLOW_THREADS tbcclCommDestroy(c);
+        Py_BEGIN_ALLOW_THREADS boltcclCommDestroy(c);
         Py_END_ALLOW_THREADS
     }
     PyObject_Free(o);
     Py_DECREF(tp);
 }
 
-static int fill_buffer(tbcclBuffer *b, unsigned long long ptr, unsigned long long nbytes, int kind, int device) {
+static int fill_buffer(boltcclBuffer *b, unsigned long long ptr, unsigned long long nbytes, int kind, int device) {
     memset(b, 0, sizeof(*b));
     b->struct_size = (uint32_t)sizeof(*b);
     b->memory_kind = kind;
@@ -385,11 +385,11 @@ static PyObject *comm_p2p(CommObject *self, PyObject *args, int is_send) {
     unsigned int peer;
     if (!PyArg_ParseTuple(args, "KKiiI", &ptr, &nbytes, &kind, &device, &peer)) return NULL;
     if (comm_check(self) != 0) return NULL;
-    tbcclBuffer buf;
+    boltcclBuffer buf;
     fill_buffer(&buf, ptr, nbytes, kind, device);
-    tbcclWork_t w = NULL;
-    tbcclResult_t r = is_send ? tbcclSend(self->comm, &buf, peer, NULL, &w) : tbcclRecv(self->comm, &buf, peer, NULL, &w);
-    if (r != TBCCL_SUCCESS) {
+    boltcclWork_t w = NULL;
+    boltcclResult_t r = is_send ? boltcclSend(self->comm, &buf, peer, NULL, &w) : boltcclRecv(self->comm, &buf, peer, NULL, &w);
+    if (r != BOLTCCL_SUCCESS) {
         raise_result(r, is_send ? "send" : "recv", NULL);
         return NULL;
     }
@@ -404,12 +404,12 @@ static PyObject *comm_all_gather(PyObject *o, PyObject *args) {
     int kind, device;
     if (!PyArg_ParseTuple(args, "KKKKii", &sptr, &sbytes, &rptr, &rbytes, &kind, &device)) return NULL;
     if (comm_check(self) != 0) return NULL;
-    tbcclBuffer s, r;
+    boltcclBuffer s, r;
     fill_buffer(&s, sptr, sbytes, kind, device);
     fill_buffer(&r, rptr, rbytes, kind, device);
-    tbcclWork_t w = NULL;
-    tbcclResult_t rc = tbcclAllGather(self->comm, &s, &r, NULL, &w);
-    if (rc != TBCCL_SUCCESS) {
+    boltcclWork_t w = NULL;
+    boltcclResult_t rc = boltcclAllGather(self->comm, &s, &r, NULL, &w);
+    if (rc != BOLTCCL_SUCCESS) {
         raise_result(rc, "all_gather", NULL);
         return NULL;
     }
@@ -420,9 +420,9 @@ static PyObject *comm_barrier(PyObject *o, PyObject *unused) {
     (void)unused;
     CommObject *self = (CommObject *)o;
     if (comm_check(self) != 0) return NULL;
-    tbcclWork_t w = NULL;
-    tbcclResult_t rc = tbcclBarrier(self->comm, &w);
-    if (rc != TBCCL_SUCCESS) {
+    boltcclWork_t w = NULL;
+    boltcclResult_t rc = boltcclBarrier(self->comm, &w);
+    if (rc != BOLTCCL_SUCCESS) {
         raise_result(rc, "barrier", NULL);
         return NULL;
     }
@@ -434,8 +434,8 @@ static PyObject *comm_rank_size(PyObject *o, PyObject *unused) {
     CommObject *self = (CommObject *)o;
     if (comm_check(self) != 0) return NULL;
     uint32_t rank = 0, size = 0;
-    CHECK_API(tbcclCommGetRank(self->comm, &rank), "comm.rank");
-    CHECK_API(tbcclCommGetSize(self->comm, &size), "comm.size");
+    CHECK_API(boltcclCommGetRank(self->comm, &rank), "comm.rank");
+    CHECK_API(boltcclCommGetSize(self->comm, &size), "comm.size");
     return Py_BuildValue("II", rank, size);
 fail:
     return NULL;
@@ -446,8 +446,8 @@ static PyObject *comm_abort(PyObject *o, PyObject *args) {
     const char *reason = "aborted";
     if (!PyArg_ParseTuple(args, "|s", &reason)) return NULL;
     if (comm_check(self) != 0) return NULL;
-    tbcclResult_t r = tbcclCommAbort(self->comm, reason);
-    if (r != TBCCL_SUCCESS) {
+    boltcclResult_t r = boltcclCommAbort(self->comm, reason);
+    if (r != BOLTCCL_SUCCESS) {
         raise_result(r, "comm.abort", NULL);
         return NULL;
     }
@@ -459,8 +459,8 @@ static PyObject *comm_is_aborted(PyObject *o, PyObject *unused) {
     CommObject *self = (CommObject *)o;
     if (comm_check(self) != 0) return NULL;
     int32_t a = 0;
-    tbcclResult_t r = tbcclCommIsAborted(self->comm, &a);
-    if (r != TBCCL_SUCCESS) {
+    boltcclResult_t r = boltcclCommIsAborted(self->comm, &a);
+    if (r != BOLTCCL_SUCCESS) {
         raise_result(r, "comm.is_aborted", NULL);
         return NULL;
     }
@@ -472,17 +472,17 @@ static PyObject *comm_abort_reason(PyObject *o, PyObject *unused) {
     CommObject *self = (CommObject *)o;
     if (comm_check(self) != 0) return NULL;
     size_t required = 0;
-    tbcclResult_t r = tbcclCommGetAbortReason(self->comm, NULL, 0, &required);
-    if (r != TBCCL_SUCCESS) {
+    boltcclResult_t r = boltcclCommGetAbortReason(self->comm, NULL, 0, &required);
+    if (r != BOLTCCL_SUCCESS) {
         raise_result(r, "comm.abort_reason", NULL);
         return NULL;
     }
     if (required <= 1) return PyUnicode_FromString("");
     char *buf = (char *)PyMem_Malloc(required);
     if (buf == NULL) return PyErr_NoMemory();
-    r = tbcclCommGetAbortReason(self->comm, buf, required, &required);
-    PyObject *res = (r == TBCCL_SUCCESS) ? PyUnicode_DecodeUTF8(buf, (Py_ssize_t)strlen(buf), "replace") : NULL;
-    if (r != TBCCL_SUCCESS) raise_result(r, "comm.abort_reason", NULL);
+    r = boltcclCommGetAbortReason(self->comm, buf, required, &required);
+    PyObject *res = (r == BOLTCCL_SUCCESS) ? PyUnicode_DecodeUTF8(buf, (Py_ssize_t)strlen(buf), "replace") : NULL;
+    if (r != BOLTCCL_SUCCESS) raise_result(r, "comm.abort_reason", NULL);
     PyMem_Free(buf);
     return res;
 }
@@ -491,11 +491,11 @@ static PyObject *comm_capabilities(PyObject *o, PyObject *unused) {
     (void)unused;
     CommObject *self = (CommObject *)o;
     if (comm_check(self) != 0) return NULL;
-    tbcclCapabilities caps;
+    boltcclCapabilities caps;
     memset(&caps, 0, sizeof(caps));
     caps.struct_size = (uint32_t)sizeof(caps);
-    tbcclResult_t r = tbcclCommGetCapabilities(self->comm, &caps);
-    if (r != TBCCL_SUCCESS) {
+    boltcclResult_t r = boltcclCommGetCapabilities(self->comm, &caps);
+    if (r != BOLTCCL_SUCCESS) {
         raise_result(r, "comm.capabilities", NULL);
         return NULL;
     }
@@ -507,12 +507,12 @@ static PyObject *comm_close(PyObject *o, PyObject *unused) {
     (void)unused;
     CommObject *self = (CommObject *)o;
     if (self->comm != NULL) {
-        tbcclComm_t c = self->comm;
+        boltcclComm_t c = self->comm;
         self->comm = NULL;
-        tbcclResult_t r;
-        Py_BEGIN_ALLOW_THREADS r = tbcclCommDestroy(c);
+        boltcclResult_t r;
+        Py_BEGIN_ALLOW_THREADS r = boltcclCommDestroy(c);
         Py_END_ALLOW_THREADS
-        if (r != TBCCL_SUCCESS) {
+        if (r != BOLTCCL_SUCCESS) {
             raise_result(r, "comm.close", NULL);
             return NULL;
         }
@@ -533,20 +533,20 @@ static PyMethodDef comm_methods[] = {
     {"close", comm_close, METH_NOARGS, "destroy the communicator (bounded; quiesce callers first)"},
     {NULL, NULL, 0, NULL}};
 static PyType_Slot comm_slots[] = {{Py_tp_dealloc, comm_dealloc}, {Py_tp_methods, comm_methods}, {0, NULL}};
-static PyType_Spec comm_spec = {"exo_tbccl._native.Comm", sizeof(CommObject), 0, Py_TPFLAGS_DEFAULT, comm_slots};
+static PyType_Spec comm_spec = {"exo_boltccl._native.Comm", sizeof(CommObject), 0, Py_TPFLAGS_DEFAULT, comm_slots};
 
 /* ------------------------------------------------------------------ Bootstrap */
 
 typedef struct {
     PyObject_HEAD
-    tbcclBootstrap_t bs;
+    boltcclBootstrap_t bs;
 } BootstrapObject;
 static PyTypeObject *BootstrapType = NULL;
 
 static void bootstrap_dealloc(PyObject *o) {
     BootstrapObject *self = (BootstrapObject *)o;
     PyTypeObject *tp = Py_TYPE(o);
-    if (self->bs != NULL) tbcclBootstrapDestroy(self->bs);
+    if (self->bs != NULL) boltcclBootstrapDestroy(self->bs);
     tp->tp_free(o);
     Py_DECREF(tp);
 }
@@ -557,29 +557,29 @@ static PyObject *bootstrap_new(PyTypeObject *type, PyObject *args, PyObject *kwd
     Py_buffer uid;
     const char *bind_host = NULL, *adv_host = NULL;
     if (!PyArg_ParseTupleAndKeywords(args, kwds, "IIy*|zzI", kwlist, &rank, &world, &uid, &bind_host, &adv_host, &timeout_ms)) return NULL;
-    if (uid.len != (Py_ssize_t)sizeof(tbcclUniqueId)) {
+    if (uid.len != (Py_ssize_t)sizeof(boltcclUniqueId)) {
         PyBuffer_Release(&uid);
         PyErr_SetString(PyExc_ValueError, "unique_id must be exactly 16 bytes");
         return NULL;
     }
-    tbcclUniqueId id;
+    boltcclUniqueId id;
     memcpy(id.bytes, uid.buf, sizeof(id.bytes));
     PyBuffer_Release(&uid);
-    tbcclBootstrapOptions opts;
+    boltcclBootstrapOptions opts;
     memset(&opts, 0, sizeof(opts));
     opts.struct_size = (uint32_t)sizeof(opts);
     opts.bind_host = bind_host;
     opts.advertise_host = adv_host;
     opts.timeout_ms = timeout_ms;
-    tbcclBootstrap_t bs = NULL;
-    tbcclResult_t r = tbcclBootstrapBegin(rank, world, &id, &opts, &bs);
-    if (r != TBCCL_SUCCESS) {
+    boltcclBootstrap_t bs = NULL;
+    boltcclResult_t r = boltcclBootstrapBegin(rank, world, &id, &opts, &bs);
+    if (r != BOLTCCL_SUCCESS) {
         raise_result(r, "bootstrap.begin", NULL);
         return NULL;
     }
     BootstrapObject *self = (BootstrapObject *)type->tp_alloc(type, 0);
     if (self == NULL) {
-        tbcclBootstrapDestroy(bs);
+        boltcclBootstrapDestroy(bs);
         return NULL;
     }
     self->bs = bs;
@@ -593,11 +593,11 @@ static PyObject *bootstrap_endpoint(PyObject *o, PyObject *unused) {
         PyErr_SetString(PyExc_ValueError, "bootstrap is closed");
         return NULL;
     }
-    tbcclEndpointBlob blob;
+    boltcclEndpointBlob blob;
     memset(&blob, 0, sizeof(blob));
     blob.struct_size = (uint32_t)sizeof(blob);
-    tbcclResult_t r = tbcclBootstrapGetEndpoint(self->bs, &blob);
-    if (r != TBCCL_SUCCESS) {
+    boltcclResult_t r = boltcclBootstrapGetEndpoint(self->bs, &blob);
+    if (r != BOLTCCL_SUCCESS) {
         raise_result(r, "bootstrap.endpoint", NULL);
         return NULL;
     }
@@ -614,32 +614,32 @@ static PyObject *bootstrap_complete(PyObject *o, PyObject *args) {
         PyErr_SetString(PyExc_ValueError, "bootstrap is closed");
         return NULL;
     }
-    if (blobs.len % (Py_ssize_t)TBCCL_ENDPOINT_BLOB_SIZE != 0) {
+    if (blobs.len % (Py_ssize_t)BOLTCCL_ENDPOINT_BLOB_SIZE != 0) {
         PyBuffer_Release(&blobs);
         PyErr_SetString(PyExc_ValueError, "blobs must be a multiple of 256 bytes");
         return NULL;
     }
-    uint32_t count = (uint32_t)(blobs.len / (Py_ssize_t)TBCCL_ENDPOINT_BLOB_SIZE);
-    tbcclEndpointBlob *copy = (tbcclEndpointBlob *)PyMem_Malloc((size_t)blobs.len > 0 ? (size_t)blobs.len : 1);
+    uint32_t count = (uint32_t)(blobs.len / (Py_ssize_t)BOLTCCL_ENDPOINT_BLOB_SIZE);
+    boltcclEndpointBlob *copy = (boltcclEndpointBlob *)PyMem_Malloc((size_t)blobs.len > 0 ? (size_t)blobs.len : 1);
     if (copy == NULL) {
         PyBuffer_Release(&blobs);
         return PyErr_NoMemory();
     }
     memcpy(copy, blobs.buf, (size_t)blobs.len);
     PyBuffer_Release(&blobs);
-    tbcclComm_t comm = NULL;
-    tbcclResult_t r;
-    tbcclBootstrap_t bs = self->bs;
-    Py_BEGIN_ALLOW_THREADS r = tbcclBootstrapComplete(bs, copy, count, &comm);
+    boltcclComm_t comm = NULL;
+    boltcclResult_t r;
+    boltcclBootstrap_t bs = self->bs;
+    Py_BEGIN_ALLOW_THREADS r = boltcclBootstrapComplete(bs, copy, count, &comm);
     Py_END_ALLOW_THREADS
     PyMem_Free(copy);
-    if (r != TBCCL_SUCCESS) {
+    if (r != BOLTCCL_SUCCESS) {
         raise_result(r, "bootstrap.complete", NULL);
         return NULL;
     }
     CommObject *c = PyObject_New(CommObject, CommType);
     if (c == NULL) {
-        tbcclCommDestroy(comm);
+        boltcclCommDestroy(comm);
         return NULL;
     }
     c->comm = comm;
@@ -650,9 +650,9 @@ static PyObject *bootstrap_close(PyObject *o, PyObject *unused) {
     (void)unused;
     BootstrapObject *self = (BootstrapObject *)o;
     if (self->bs != NULL) {
-        tbcclBootstrap_t b = self->bs;
+        boltcclBootstrap_t b = self->bs;
         self->bs = NULL;
-        tbcclBootstrapDestroy(b);
+        boltcclBootstrapDestroy(b);
     }
     Py_RETURN_NONE;
 }
@@ -663,7 +663,7 @@ static PyMethodDef bootstrap_methods[] = {
     {"close", bootstrap_close, METH_NOARGS, "release the listeners (safe after complete)"},
     {NULL, NULL, 0, NULL}};
 static PyType_Slot bootstrap_slots[] = {{Py_tp_new, bootstrap_new}, {Py_tp_dealloc, bootstrap_dealloc}, {Py_tp_methods, bootstrap_methods}, {0, NULL}};
-static PyType_Spec bootstrap_spec = {"exo_tbccl._native.Bootstrap", sizeof(BootstrapObject), 0, Py_TPFLAGS_DEFAULT, bootstrap_slots};
+static PyType_Spec bootstrap_spec = {"exo_boltccl._native.Bootstrap", sizeof(BootstrapObject), 0, Py_TPFLAGS_DEFAULT, bootstrap_slots};
 
 /* ------------------------------------------------------------------ module functions */
 
@@ -680,8 +680,8 @@ static PyObject *m_set_error_factory(PyObject *self, PyObject *f) {
 static PyObject *m_abi_version(PyObject *self, PyObject *unused) {
     (void)self; (void)unused;
     uint32_t v = 0;
-    tbcclResult_t r = tbcclGetAbiVersion(&v);
-    if (r != TBCCL_SUCCESS) {
+    boltcclResult_t r = boltcclGetAbiVersion(&v);
+    if (r != BOLTCCL_SUCCESS) {
         raise_result(r, "abi_version", NULL);
         return NULL;
     }
@@ -691,8 +691,8 @@ static PyObject *m_abi_version(PyObject *self, PyObject *unused) {
 static PyObject *m_package_version(PyObject *self, PyObject *unused) {
     (void)self; (void)unused;
     uint32_t a = 0, b = 0, c = 0;
-    tbcclResult_t r = tbcclGetPackageVersion(&a, &b, &c);
-    if (r != TBCCL_SUCCESS) {
+    boltcclResult_t r = boltcclGetPackageVersion(&a, &b, &c);
+    if (r != BOLTCCL_SUCCESS) {
         raise_result(r, "package_version", NULL);
         return NULL;
     }
@@ -701,9 +701,9 @@ static PyObject *m_package_version(PyObject *self, PyObject *unused) {
 
 static PyObject *m_unique_id(PyObject *self, PyObject *unused) {
     (void)self; (void)unused;
-    tbcclUniqueId id;
-    tbcclResult_t r = tbcclGetUniqueId(&id);
-    if (r != TBCCL_SUCCESS) {
+    boltcclUniqueId id;
+    boltcclResult_t r = boltcclGetUniqueId(&id);
+    if (r != BOLTCCL_SUCCESS) {
         raise_result(r, "unique_id", NULL);
         return NULL;
     }
@@ -714,17 +714,17 @@ static PyObject *m_result_string(PyObject *self, PyObject *arg) {
     (void)self;
     long code = PyLong_AsLong(arg);
     if (code == -1 && PyErr_Occurred()) return NULL;
-    return PyUnicode_FromString(tbcclGetResultString((tbcclResult_t)code));
+    return PyUnicode_FromString(boltcclGetResultString((boltcclResult_t)code));
 }
 
-/* register_cuda() -> result code (UNSUPPORTED in a host-only TBCCL install). */
+/* register_cuda() -> result code (UNSUPPORTED in a host-only BoltCCL install). */
 static PyObject *m_register_cuda(PyObject *self, PyObject *unused) {
     (void)self; (void)unused;
-    return PyLong_FromLong((long)tbcclRegisterCudaSupport());
+    return PyLong_FromLong((long)boltcclRegisterCudaSupport());
 }
 
 static PyObject *m_core_has_native(PyObject *self, PyObject *unused) {
-#ifdef EXO_TBCCL_CORE_NATIVE
+#ifdef EXO_BOLTCCL_CORE_NATIVE
     Py_RETURN_TRUE;
 #else
     Py_RETURN_FALSE;
@@ -747,7 +747,7 @@ static int module_exec(PyObject *m) {
     CommType = (PyTypeObject *)PyType_FromSpec(&comm_spec);
     BootstrapType = (PyTypeObject *)PyType_FromSpec(&bootstrap_spec);
     if (!ExportType || !WorkType || !CommType || !BootstrapType) return -1;
-    g_not_contiguous = PyErr_NewException("exo_tbccl._native.NotContiguousError", PyExc_ValueError, NULL);
+    g_not_contiguous = PyErr_NewException("exo_boltccl._native.NotContiguousError", PyExc_ValueError, NULL);
     if (g_not_contiguous == NULL) return -1;
     if (PyModule_AddObjectRef(m, "NotContiguousError", g_not_contiguous) < 0) return -1;
     if (PyModule_AddObjectRef(m, "Export", (PyObject *)ExportType) < 0) return -1;
@@ -755,11 +755,11 @@ static int module_exec(PyObject *m) {
     if (PyModule_AddObjectRef(m, "Comm", (PyObject *)CommType) < 0) return -1;
     if (PyModule_AddObjectRef(m, "Bootstrap", (PyObject *)BootstrapType) < 0) return -1;
 #define ADD(name) if (PyModule_AddIntConstant(m, #name, name) < 0) return -1
-    ADD(TBCCL_SUCCESS); ADD(TBCCL_INVALID_ARGUMENT); ADD(TBCCL_UNSUPPORTED); ADD(TBCCL_RESOURCE_EXHAUSTED);
-    ADD(TBCCL_ABORTED); ADD(TBCCL_TIMEOUT); ADD(TBCCL_PROTOCOL_MISMATCH); ADD(TBCCL_TRANSPORT_ERROR);
-    ADD(TBCCL_INTERNAL_ERROR); ADD(TBCCL_DEVICE_ERROR);
-    ADD(TBCCL_MEMORY_HOST); ADD(TBCCL_MEMORY_CUDA); ADD(TBCCL_MEMORY_METAL_SHARED);
-    ADD(TBCCL_C_ABI_VERSION); ADD(TBCCL_ENDPOINT_BLOB_SIZE);
+    ADD(BOLTCCL_SUCCESS); ADD(BOLTCCL_INVALID_ARGUMENT); ADD(BOLTCCL_UNSUPPORTED); ADD(BOLTCCL_RESOURCE_EXHAUSTED);
+    ADD(BOLTCCL_ABORTED); ADD(BOLTCCL_TIMEOUT); ADD(BOLTCCL_PROTOCOL_MISMATCH); ADD(BOLTCCL_TRANSPORT_ERROR);
+    ADD(BOLTCCL_INTERNAL_ERROR); ADD(BOLTCCL_DEVICE_ERROR);
+    ADD(BOLTCCL_MEMORY_HOST); ADD(BOLTCCL_MEMORY_CUDA); ADD(BOLTCCL_MEMORY_METAL_SHARED);
+    ADD(BOLTCCL_C_ABI_VERSION); ADD(BOLTCCL_ENDPOINT_BLOB_SIZE);
 #undef ADD
     if (PyModule_AddIntConstant(m, "DL_CPU", EXO_DL_CPU) < 0) return -1;
     if (PyModule_AddIntConstant(m, "DL_CUDA", EXO_DL_CUDA) < 0) return -1;
@@ -770,7 +770,7 @@ static int module_exec(PyObject *m) {
 }
 
 static PyModuleDef_Slot module_slots[] = {{Py_mod_exec, module_exec}, {0, NULL}};
-static struct PyModuleDef module_def = {PyModuleDef_HEAD_INIT, "exo_tbccl." EXO_TBCCL_STR(EXO_TBCCL_MODULE), "TBCCL C ABI v1 binding and DLPack consumer", 0, module_methods,
+static struct PyModuleDef module_def = {PyModuleDef_HEAD_INIT, "exo_boltccl." EXO_BOLTCCL_STR(EXO_BOLTCCL_MODULE), "BoltCCL C ABI v1 binding and DLPack consumer", 0, module_methods,
                                         module_slots, NULL, NULL, NULL};
 
-PyMODINIT_FUNC EXO_TBCCL_INIT(EXO_TBCCL_MODULE)(void) { return PyModuleDef_Init(&module_def); }
+PyMODINIT_FUNC EXO_BOLTCCL_INIT(EXO_BOLTCCL_MODULE)(void) { return PyModuleDef_Init(&module_def); }

@@ -16,8 +16,8 @@ import time
 sys.path.insert(0, __file__.rsplit("/benchmarks", 1)[0])
 import mlx.core as mx  # noqa: E402
 
-from exo_tbccl import bridge  # noqa: E402
-from exo_tbccl import _native as native  # noqa: E402
+from exo_boltccl import bridge  # noqa: E402
+from exo_boltccl import _native as native  # noqa: E402
 
 
 def us(a, b):

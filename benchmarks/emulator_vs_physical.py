@@ -1,6 +1,6 @@
 """Component-by-component comparison of the physical cross-host timeline traces with the emulator runs (same decomposition, same tool).
 
-    python benchmarks/emulator_vs_physical.py --phys r0 r1 [r0 r1 ...] --emu r0 r1 [...] [--label "A tbccl"]
+    python benchmarks/emulator_vs_physical.py --phys r0 r1 [r0 r1 ...] --emu r0 r1 [...] [--label "A boltccl"]
 
 Medians over all steps of all runs of each set (microseconds) for the components the emulator is supposed to reproduce: the peer being ready, transit, the
 AllGather entry skew and the AllGather completion, plus every Mac-executed row, so the table shows what the emulator reproduces and what it does not.

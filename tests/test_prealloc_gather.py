@@ -1,4 +1,4 @@
-"""EXO_TBCCL_PREALLOC_GATHER: the next all_gather destination is prepared while a posted receive is in flight (Metal only, default off). Process-per-rank over loopback.
+"""EXO_BOLTCCL_PREALLOC_GATHER: the next all_gather destination is prepared while a posted receive is in flight (Metal only, default off). Process-per-rank over loopback.
 The setting is honoured on Metal only; the functional tests force the Metal gate so the path also runs on CUDA/CPU hosts."""
 
 import pytest
@@ -11,33 +11,33 @@ METAL = bool(mx.metal.is_available())
 
 
 def test_config_parses_the_setting_and_defaults_off():
-    from exo_tbccl.config import FastPathConfig
+    from exo_boltccl.config import FastPathConfig
 
     assert FastPathConfig().prealloc_gather is False
     assert FastPathConfig.from_env().prealloc_gather is False
     import os
 
-    old = os.environ.get("EXO_TBCCL_PREALLOC_GATHER")
+    old = os.environ.get("EXO_BOLTCCL_PREALLOC_GATHER")
     try:
-        os.environ["EXO_TBCCL_PREALLOC_GATHER"] = "1"
+        os.environ["EXO_BOLTCCL_PREALLOC_GATHER"] = "1"
         assert FastPathConfig.from_env().prealloc_gather is True
-        os.environ["EXO_TBCCL_PREALLOC_GATHER"] = "0"
+        os.environ["EXO_BOLTCCL_PREALLOC_GATHER"] = "0"
         assert FastPathConfig.from_env().prealloc_gather is False
     finally:
         if old is None:
-            os.environ.pop("EXO_TBCCL_PREALLOC_GATHER", None)
+            os.environ.pop("EXO_BOLTCCL_PREALLOC_GATHER", None)
         else:
-            os.environ["EXO_TBCCL_PREALLOC_GATHER"] = old
+            os.environ["EXO_BOLTCCL_PREALLOC_GATHER"] = old
 
 
 def _w_decode_steps(rank, world, ex, enabled, force_gate, shapes):
-    import exo_tbccl.group as g
-    from exo_tbccl.config import FastPathConfig
-    from exo_tbccl.group import TbcclPipelineComm
+    import exo_boltccl.group as g
+    from exo_boltccl.config import FastPathConfig
+    from exo_boltccl.group import BoltcclPipelineComm
 
     if force_gate:
         g._metal_available = lambda: True  # type: ignore[assignment]
-    comm = TbcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000, config=FastPathConfig(prealloc_gather=enabled))
+    comm = BoltcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000, config=FastPathConfig(prealloc_gather=enabled))
     ok = True
     try:
         for step, n in enumerate(shapes):
@@ -86,12 +86,12 @@ def test_the_setting_is_inert_off_metal():
 
 
 def _gate_and_create(rank, world, ex, reuse):
-    import exo_tbccl.group as g
-    from exo_tbccl.config import FastPathConfig
-    from exo_tbccl.group import TbcclPipelineComm
+    import exo_boltccl.group as g
+    from exo_boltccl.config import FastPathConfig
+    from exo_boltccl.group import BoltcclPipelineComm
 
     g._metal_available = lambda: True  # type: ignore[assignment]
-    return TbcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000, config=FastPathConfig(prealloc_gather=True, recv_reuse=reuse))
+    return BoltcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000, config=FastPathConfig(prealloc_gather=True, recv_reuse=reuse))
 
 
 def _w_close_with_prepared_destination(rank, world, ex, how):
@@ -147,7 +147,7 @@ def _w_prepare_fails(rank, world, ex, reuse, abort_fails):
     """Rank 1's destination preparation raises after the receive is posted. Rank 0 sends the activation unless the scenario wants the receive to stay outstanding."""
     import time
 
-    import exo_tbccl.group as g
+    import exo_boltccl.group as g
 
     comm = _gate_and_create(rank, world, ex, reuse)
     if rank == 0:

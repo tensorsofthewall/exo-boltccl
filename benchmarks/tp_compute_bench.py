@@ -24,7 +24,7 @@ from mlx_lm import load
 from mlx_lm.models.base import scaled_dot_product_attention
 from mlx_lm.models.cache import KVCache
 
-MODEL = os.environ.get("EXO_TBCCL_BENCH_MODEL", os.path.expanduser("~/models/Qwen3-0.6B-8bit"))
+MODEL = os.environ.get("EXO_BOLTCCL_BENCH_MODEL", os.path.expanduser("~/models/Qwen3-0.6B-8bit"))
 KV_FRACTIONS = {0.25: 2, 0.375: 3, 0.5: 4, 0.625: 5, 0.75: 6, 1.0: 8}  # kv heads (of 8) per fraction of the attention work; q heads = 2 x kv heads
 
 
@@ -142,11 +142,11 @@ def main():
     ap.add_argument("--kv-len", type=int, default=577)
     ap.add_argument("--prefill-len", type=int, default=577)
     ap.add_argument("--layer", type=int, default=14)
-    ap.add_argument("--activity", action="store_true", help="diagnostic control: keep the existing same-process activity helper (exo_tbccl.step_activity) running during the whole run (Mac slow-state check)")
+    ap.add_argument("--activity", action="store_true", help="diagnostic control: keep the existing same-process activity helper (exo_boltccl.step_activity) running during the whole run (Mac slow-state check)")
     a = ap.parse_args()
     act = None
     if a.activity:
-        from exo_tbccl.step_activity import StepActivity
+        from exo_boltccl.step_activity import StepActivity
 
         act = StepActivity(max_window_ms=3.6e6, duty=1.0)
         act.open()

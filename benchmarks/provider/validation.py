@@ -1,6 +1,6 @@
 """Validation of an Exo cluster state document (``GET /state``) against what an experiment intends (standard library only).
 
-Exo reports the instance kind as the single key of an instance object (``MlxTbcclInstance``, ``MlxRingInstance``, ...), its pipeline split in ``shardAssignments`` and the state of each
+Exo reports the instance kind as the single key of an instance object (``MlxBoltcclInstance``, ``MlxRingInstance``, ...), its pipeline split in ``shardAssignments`` and the state of each
 runner in ``runners``. Choosing ``instance_meta`` does not guarantee an otherwise identical experiment (Exo chooses the layer split), so the placement that actually happened is read
 back from this document and compared; every function returns a list of problems (empty = consistent) and never raises on a malformed document.
 """
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-KINDS = {"MlxTbccl": "MlxTbcclInstance", "MlxRing": "MlxRingInstance", "MlxJaccl": "MlxJacclInstance"}
+KINDS = {"MlxBoltccl": "MlxBoltcclInstance", "MlxRing": "MlxRingInstance", "MlxJaccl": "MlxJacclInstance"}
 READY = "RunnerReady"
 FAILED_PREFIX = "RunnerFailed"
 

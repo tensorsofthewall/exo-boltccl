@@ -1,7 +1,7 @@
 """How fast does plain host (Python) code run right after the thread was blocked, versus after other ways of spending the same gap?
 
 Physical Linux<->Mac traces showed the Mac's host-side work between communication calls (return from a call, graph building, command encoding) 4-15x slower
-under TbcclPipelineComm (blocking native wait) than under MlxRing (whose non-blocking socket worker busy-polls on another thread while a transfer is pending).
+under BoltcclPipelineComm (blocking native wait) than under MlxRing (whose non-blocking socket worker busy-polls on another thread while a transfer is pending).
 This isolates the mechanism with no communication library: a CPU-bound Python loop (~200 us hot) timed right after each wait mode:
   none        no wait
   block       thread blocks in recv() on a socketpair a helper thread feeds after the gap (what a native Work wait does)

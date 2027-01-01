@@ -1,4 +1,4 @@
-"""Lifecycle, failure and threading behaviour of TbcclPipelineComm."""
+"""Lifecycle, failure and threading behaviour of BoltcclPipelineComm."""
 
 import pytest
 
@@ -88,7 +88,7 @@ def _w_peer_death(rank, world, ex, mode):
 
     import numpy as np
 
-    from exo_tbccl.errors import TbcclError
+    from exo_boltccl.errors import BoltcclError
 
     comm = _create(rank, world, ex)
     if rank == 1:
@@ -104,7 +104,7 @@ def _w_peer_death(rank, world, ex, mode):
             comm.flush_sends(sends)
             comm.barrier()
         return ("no error", time.time() - t0)
-    except TbcclError as e:
+    except BoltcclError as e:
         return (type(e).__name__, time.time() - t0, e.rank, e.peer, e.op)
     finally:
         comm.close()
@@ -113,7 +113,7 @@ def _w_peer_death(rank, world, ex, mode):
 @pytest.mark.parametrize("mode", ["recv", "flush"])
 def test_peer_death_surfaces_a_structured_error_and_close_does_not_hang(mode):
     res = run_world(2, _w_peer_death, mode, timeout=120, tolerate_exit=[1])
-    assert res[0][0] in ("TbcclTransportError", "TbcclAbortedError", "TbcclTimeoutError"), res
+    assert res[0][0] in ("BoltcclTransportError", "BoltcclAbortedError", "BoltcclTimeoutError"), res
     assert res[0][1] < 60, res
     assert res[0][2] == 0 and res[0][3] == 1, res  # the error names this rank and the peer
 
@@ -124,7 +124,7 @@ def _w_abort_blocked_recv(rank, world, ex):
 
     import numpy as np
 
-    from exo_tbccl.errors import TbcclAbortedError
+    from exo_boltccl.errors import BoltcclAbortedError
 
     comm = _create(rank, world, ex)
     try:
@@ -136,7 +136,7 @@ def _w_abort_blocked_recv(rank, world, ex):
         threading.Timer(0.3, lambda: comm.abort("test abort")).start()
         try:
             comm.wait(t)
-        except TbcclAbortedError as e:
+        except BoltcclAbortedError as e:
             return "aborted" if e.rank == 0 and e.peer == 1 else f"bad context {e.rank} {e.peer}"
         return "no error"
     finally:

@@ -1,4 +1,4 @@
-"""EXO_TBCCL_WAIT_SPIN_MS failure / lifecycle / bound tests (the wait-policy work). The setting is honoured on Metal only; on CUDA/CPU hosts every test must also pass with the policy
+"""EXO_BOLTCCL_WAIT_SPIN_MS failure / lifecycle / bound tests (the wait-policy work). The setting is honoured on Metal only; on CUDA/CPU hosts every test must also pass with the policy
 inert (the counters then show waits but no spinning). Process-per-rank over loopback."""
 
 import pytest
@@ -13,10 +13,10 @@ METAL = bool(mx.metal.is_available())
 def _create(rank, world, ex, spin_ms):
     import os
 
-    os.environ["EXO_TBCCL_WAIT_SPIN_MS"] = str(spin_ms)
-    from exo_tbccl.group import TbcclPipelineComm
+    os.environ["EXO_BOLTCCL_WAIT_SPIN_MS"] = str(spin_ms)
+    from exo_boltccl.group import BoltcclPipelineComm
 
-    return TbcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000)
+    return BoltcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000)
 
 
 def _w_peer_death_while_spinning(rank, world, ex, spin_ms):
@@ -25,7 +25,7 @@ def _w_peer_death_while_spinning(rank, world, ex, spin_ms):
 
     import numpy as np
 
-    from exo_tbccl.errors import TbcclError
+    from exo_boltccl.errors import BoltcclError
 
     comm = _create(rank, world, ex, spin_ms)
     if rank == 1:
@@ -36,7 +36,7 @@ def _w_peer_death_while_spinning(rank, world, ex, spin_ms):
     try:
         comm.wait(comm.recv_into_async(got, 1))
         return ("no error", time.time() - t0, comm.wait_stats.waits_spun)
-    except TbcclError as e:
+    except BoltcclError as e:
         return (type(e).__name__, time.time() - t0, comm.wait_stats.waits_spun)
     finally:
         comm.close()
@@ -56,7 +56,7 @@ def _w_abort_while_spinning(rank, world, ex, spin_ms):
 
     import numpy as np
 
-    from exo_tbccl.errors import TbcclError
+    from exo_boltccl.errors import BoltcclError
 
     comm = _create(rank, world, ex, spin_ms)
     try:
@@ -67,7 +67,7 @@ def _w_abort_while_spinning(rank, world, ex, spin_ms):
             try:
                 comm.wait(comm.recv_into_async(got, 1))
                 return ("no error", time.time() - t0)
-            except TbcclError as e:
+            except BoltcclError as e:
                 return (type(e).__name__, time.time() - t0)
         time.sleep(1.5)
         return None

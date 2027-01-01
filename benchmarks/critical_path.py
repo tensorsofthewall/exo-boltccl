@@ -8,14 +8,14 @@ Steady-state decode tokens (first 3 dropped), medians, microseconds. Per rank th
   sampler   the driver's token eval (every rank samples; they run concurrently after the all_gather)
   pre_recv  pre_recv_template_eval (evaluates the stage input before the receive; rank 1)
   cache     cache_dependency_eval
-  bridge    TbcclPipelineComm only: each communication call minus its native wait (borrow, view eval, DLPack export, destination allocation, call overhead)
-  comm      transfer + wait: tbccl native waits, or for MlxRing the evals that execute the lazy Send/Recv/AllGather (send_dependency, post_recv, post_allgather)
-  sync      TbcclPipelineComm's post-communication evals (status checks)
+  bridge    BoltcclPipelineComm only: each communication call minus its native wait (borrow, view eval, DLPack export, destination allocation, call overhead)
+  comm      transfer + wait: boltccl native waits, or for MlxRing the evals that execute the lazy Send/Recv/AllGather (send_dependency, post_recv, post_allgather)
+  sync      BoltcclPipelineComm's post-communication evals (status checks)
 The no-link critical path of one token (both ranks synchronize through the receive and the all_gather) is
     T = max(sampler0 + model0 + cache0, sampler1 + pre_recv1) + bridge0(send) + hop1 + bridge1(recv) + model1 + bridge1(gather) + hop2 + sync
 and a measured same-machine run validates the pieces (the T printed next to the measured TPOT). `--compose` builds T from stage 0 of one dump pair and stage 1 of
 another, i.e. a Linux stage 0 with a Mac stage 1 (or the reverse) WITHOUT the link: the physical value minus this is what the local evidence cannot explain.
-hop1/hop2 are the loopback transfer latencies (ring: execution inside the dependent evals; tbccl: native waits not dominated by the peer's compute).
+hop1/hop2 are the loopback transfer latencies (ring: execution inside the dependent evals; boltccl: native waits not dominated by the peer's compute).
 """
 import argparse
 import json
@@ -48,11 +48,11 @@ def comp(path):
             elif kind == "eval" and lab == "cache_dependency_eval": c["cache"] += dur(e)
             elif kind == "eval" and lab in ("send_dependency_eval", "post_recv_eval", "post_allgather_eval") and backend == "ring": c["comm"] += dur(e)
             elif kind == "eval" and lab in ("post_recv_eval", "post_allgather_eval", "send_dependency_eval"): c["sync"] += dur(e)
-            elif kind == "tbccl_wait":
+            elif kind == "boltccl_wait":
                 c["comm"] += dur(e)
                 c["wait_" + lab.split(":")[1]] += dur(e)
-            elif kind == "comm" and e["depth"] == 0 and lab in ("send", "recv_like", "all_gather") and backend == "tbccl":
-                inner = sum(dur(x) for x in sp if x["kind"] == "tbccl_wait" and x["t0"] >= e["t0"] and x["t1"] <= e["t1"])
+            elif kind == "comm" and e["depth"] == 0 and lab in ("send", "recv_like", "all_gather") and backend == "boltccl":
+                inner = sum(dur(x) for x in sp if x["kind"] == "boltccl_wait" and x["t0"] >= e["t0"] and x["t1"] <= e["t1"])
                 c["bridge"] += dur(e) - inner
         rows.append(c)
     return rank, backend, {k: statistics.median(r[k] for r in rows) for k in rows[0]}

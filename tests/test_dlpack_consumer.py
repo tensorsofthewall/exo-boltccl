@@ -2,7 +2,7 @@ import ctypes
 
 import pytest
 
-from exo_tbccl._loader import native
+from exo_boltccl._loader import native
 from tests.fake_dlpack import FakeProducer
 
 

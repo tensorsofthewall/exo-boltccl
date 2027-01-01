@@ -1,10 +1,10 @@
 """Bounded pool of pipeline receive destinations (the latency-attribution work).
 
 recv_like used to allocate and evaluate a fresh MLX destination for every receive (~130-165 us on Metal, ~170-280 us on CUDA). A slot is reusable only
-once exo says the stage's input activation is dead (``release_leased``, called from ``TbcclPipelineComm.step_complete`` after the stage output has been
+once exo says the stage's input activation is dead (``release_leased``, called from ``BoltcclPipelineComm.step_complete`` after the stage output has been
 evaluated); nothing here relies on Python reference counts. Slots are keyed by (dtype, shape), never by byte count.
 
-States: FREE (cached, unused) -> RECEIVING (a TBCCL recv is writing it) -> LEASED (handed to MLX) -> FREE (at step_complete). A failed receive discards
+States: FREE (cached, unused) -> RECEIVING (a BoltCCL recv is writing it) -> LEASED (handed to MLX) -> FREE (at step_complete). A failed receive discards
 the slot. Memory is bounded: at most ``depth`` FREE slots per key, ``max_cached_bytes`` over all tracked slots (FREE evicted least-recently-used
 first), and at most ``max_leased`` LEASED slots; a slot beyond those is simply not tracked (never reused, freed by MLX when exo drops it).
 """

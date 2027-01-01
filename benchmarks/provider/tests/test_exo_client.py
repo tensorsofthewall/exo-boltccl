@@ -21,7 +21,7 @@ MODEL = "mlx-community/Qwen3-0.6B-8bit"
 class Stub:
     """A minimal Exo: two connected nodes, one instance at a time, runners ready after two polls, deterministic greedy streams."""
 
-    def __init__(self, layers=(7, 21), kind="MlxTbcclInstance", connected=True, corrupt=False, drop_finish=False, fail_runner=False):
+    def __init__(self, layers=(7, 21), kind="MlxBoltcclInstance", connected=True, corrupt=False, drop_finish=False, fail_runner=False):
         self.layers, self.kind, self.connected, self.corrupt, self.drop_finish, self.fail_runner = layers, kind, connected, corrupt, drop_finish, fail_runner
         self.instance = None
         self.polls = 0
@@ -155,7 +155,7 @@ CASES = [{"prompt": "short", "max_tokens": 6}, {"prompt": "p128", "max_tokens": 
 
 
 def run_client(port, phases, **kw):
-    spec = {"api": {"host": "127.0.0.1", "port": port}, "model": MODEL, "backend": "MlxTbccl", "world_size": 2, "node_count": 2, "prompts": PROMPTS, "phases": phases,
+    spec = {"api": {"host": "127.0.0.1", "port": port}, "model": MODEL, "backend": "MlxBoltccl", "world_size": 2, "node_count": 2, "prompts": PROMPTS, "phases": phases,
             "peers": [{"name": "host-a", "host": "127.0.0.1", "port": port}, {"name": "host-b", "host": "127.0.0.1", "port": port}], "link_addresses": ["192.0.2.1", "192.0.2.2"],
             "discovery_timeout_s": kw.pop("discovery_timeout_s", 20), "load_timeout_s": 20, "request_timeout_s": 10, "tag": "t", "poll_s": 0.05, "stable_s": 0.1, **kw}
     out = subprocess.run([sys.executable, "-I", CLIENT, "--spec-b64", base64.b64encode(json.dumps(spec).encode()).decode()], capture_output=True, text=True, timeout=120)
@@ -167,7 +167,7 @@ def run_client(port, phases, **kw):
 
 
 def events(lines, name):
-    return [b for b in lines.get("TBCCL_EXO_BENCH", []) if b.get("event") == name]
+    return [b for b in lines.get("BOLTCCL_EXO_BENCH", []) if b.get("event") == name]
 
 
 class Lifecycle(unittest.TestCase):
@@ -190,10 +190,10 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual(m["accounting_problems"], [])
         self.assertEqual(events(lines, "done")[0]["status"], "ok")
         self.assertEqual((s.placed, s.deleted, s.instance), (1, 1, None))
-        raws = lines["TBCCL_EXO_RAW"]
+        raws = lines["BOLTCCL_EXO_RAW"]
         self.assertEqual(len(raws), 5)
         self.assertTrue(all(r["request"]["status"] == "ok" for r in raws))
-        self.assertTrue(any(st["step"] == "ready" for st in lines["TBCCL_EXO_STATE"]))
+        self.assertTrue(any(st["step"] == "ready" for st in lines["BOLTCCL_EXO_STATE"]))
 
     def test_unconnected_nodes_time_out_without_placing(self):
         s, srv = self.serve(connected=False)
@@ -214,7 +214,7 @@ class Lifecycle(unittest.TestCase):
         s, srv = self.serve(kind="MlxRingInstance")
         code, lines, err = run_client(srv.port, [{"name": "w", "kind": "warmup", "prompt": "short", "max_tokens": 2, "requests": 1}])
         self.assertNotEqual(code, 0)
-        self.assertTrue(any("MlxTbcclInstance" in p for p in events(lines, "placement")[0]["problems"]))
+        self.assertTrue(any("MlxBoltcclInstance" in p for p in events(lines, "placement")[0]["problems"]))
         self.assertEqual(s.requests, 0)
 
     def test_a_failed_runner_stops_the_run_and_still_deletes(self):
@@ -226,7 +226,7 @@ class Lifecycle(unittest.TestCase):
     def test_a_stream_without_finish_reason_is_a_partial_request(self):
         s, srv = self.serve(drop_finish=True)
         code, lines, err = run_client(srv.port, [{"name": "m", "kind": "rounds", "prompt": "short", "max_tokens": 4, "conc": 1, "requests": 1}])
-        rec = lines["TBCCL_EXO_RAW"][0]["request"]
+        rec = lines["BOLTCCL_EXO_RAW"][0]["request"]
         self.assertEqual(rec["status"], "partial")
         self.assertIn("finish_reason", rec["error"])
         phase = events(lines, "phase")[0]
@@ -244,7 +244,7 @@ class Gates(unittest.TestCase):
         code, lines, err = run_client(srv.port, [{"name": "ref", "kind": "reference", "cases": CASES}])
         self.assertEqual(code, 0, err)
         path = Path(tempfile.mkdtemp()) / "ref.json"
-        path.write_text(json.dumps(lines["TBCCL_EXO_REFERENCE"][0]["reference"]))
+        path.write_text(json.dumps(lines["BOLTCCL_EXO_REFERENCE"][0]["reference"]))
         self.addCleanup(path.unlink)
         return str(path)
 

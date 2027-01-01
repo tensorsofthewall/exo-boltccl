@@ -1,14 +1,14 @@
-"""Diagnostic-only capture of exo-tbccl's own trace inside Exo's runner processes (put this directory on PYTHONPATH of a traced node; nothing in Exo or exo-tbccl is modified).
+"""Diagnostic-only capture of exo-boltccl's own trace inside Exo's runner processes (put this directory on PYTHONPATH of a traced node; nothing in Exo or exo-boltccl is modified).
 
-Two things are missing from a normal run: exo-tbccl logs each pipeline operation on the stdlib logger ``exo_tbccl`` at INFO (``EXO_TBCCL_TRACE=1``), but Exo's runner configures no handler for it, so
-the lines are dropped; and the adapter-level ``CopyStats`` (copies made by exo-tbccl itself, not staging done inside TBCCL's providers) live only in memory. With ``TBCCL_B6_TRACE_DIR`` set
-this hook (1) attaches a file handler with wall-clock timestamps to ``exo_tbccl`` and (2) records every ``TbcclPipelineComm`` created in the process and rewrites a JSON snapshot of its
-CopyStats every two seconds (a runner can be terminated without running exit handlers). With ``TBCCL_TRACE_TIMELINE=1`` it also records the per-step timeline (step_timeline.py). Without the variable it does nothing. Traced runs are never mixed with the performance runs.
+Two things are missing from a normal run: exo-boltccl logs each pipeline operation on the stdlib logger ``exo_boltccl`` at INFO (``EXO_BOLTCCL_TRACE=1``), but Exo's runner configures no handler for it, so
+the lines are dropped; and the adapter-level ``CopyStats`` (copies made by exo-boltccl itself, not staging done inside BoltCCL's providers) live only in memory. With ``BOLTCCL_B6_TRACE_DIR`` set
+this hook (1) attaches a file handler with wall-clock timestamps to ``exo_boltccl`` and (2) records every ``BoltcclPipelineComm`` created in the process and rewrites a JSON snapshot of its
+CopyStats every two seconds (a runner can be terminated without running exit handlers). With ``BOLTCCL_TRACE_TIMELINE=1`` it also records the per-step timeline (step_timeline.py). Without the variable it does nothing. Traced runs are never mixed with the performance runs.
 """
 import os
 import sys
 
-_DIR = os.environ.get("TBCCL_B6_TRACE_DIR")
+_DIR = os.environ.get("BOLTCCL_B6_TRACE_DIR")
 
 
 def _install():
@@ -24,9 +24,9 @@ def _install():
 
     os.makedirs(_DIR, exist_ok=True)
     pid = os.getpid()
-    handler = logging.FileHandler(os.path.join(_DIR, f"exo_tbccl-{pid}.log"))
+    handler = logging.FileHandler(os.path.join(_DIR, f"exo_boltccl-{pid}.log"))
     handler.setFormatter(logging.Formatter("%(created).6f %(message)s"))
-    logger = logging.getLogger("exo_tbccl")
+    logger = logging.getLogger("exo_boltccl")
     logger.setLevel(logging.INFO)
     logger.addHandler(handler)
     logger.propagate = False
@@ -54,7 +54,7 @@ def _install():
                 snapshot()
 
     def wrap(module):
-        cls = module.TbcclPipelineComm
+        cls = module.BoltcclPipelineComm
         original = cls.__init__
 
         def init(self, *a, **k):
@@ -65,15 +65,15 @@ def _install():
         threading.Thread(target=loop, daemon=True, name="b6-copystats").start()
         atexit.register(lambda: comms and snapshot())
 
-    callbacks = {"exo_tbccl.group": [lambda module: wrap(module)]}
-    if os.environ.get("TBCCL_TRACE_TIMELINE", "0") not in ("", "0"):
+    callbacks = {"exo_boltccl.group": [lambda module: wrap(module)]}
+    if os.environ.get("BOLTCCL_TRACE_TIMELINE", "0") not in ("", "0"):
         # Optional per-step timeline (trace_hook/step_timeline.py): no logging in the decode path, about 20 integer appends per step.
         try:
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
             import step_timeline
             recorder, after_import = step_timeline.install(_DIR)
             atexit.register(recorder.close)
-            for target in ("exo.worker.engines.mlx.auto_parallel", "exo.worker.engines.mlx.pipeline_comm", "exo_tbccl.group"):
+            for target in ("exo.worker.engines.mlx.auto_parallel", "exo.worker.engines.mlx.pipeline_comm", "exo_boltccl.group"):
                 callbacks.setdefault(target, []).append(lambda module, target=target: after_import(target, module))
         except Exception as e:  # noqa: BLE001 - a diagnostic must never stop the node it observes
             print(f"step timeline disabled: {e!r}", file=sys.stderr)

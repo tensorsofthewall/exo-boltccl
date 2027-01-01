@@ -17,7 +17,7 @@ if __name__ == "__main__":
     for dt in ("float32", "float16", "bfloat16"):
         for nbytes in (2048, 8192, 65536, 1048576):
             t = time.time()
-            res = run_world(2, pingpong, {"EXO_TBCCL_CUDA_MANAGED_MODE": "host"}, dt, nbytes, iters, timeout=900)
+            res = run_world(2, pingpong, {"EXO_BOLTCCL_CUDA_MANAGED_MODE": "host"}, dt, nbytes, iters, timeout=900)
             n = sum(len(r["consume_us"]) for r in res)
             total += n
             print(dt, nbytes, "ok", n, "verified receives", res[0]["labels"], f"{time.time() - t:.1f}s", flush=True)

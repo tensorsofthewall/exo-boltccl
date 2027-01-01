@@ -1,6 +1,6 @@
 """Control: the Mac side of orientation B (rank 0) with a SYNTHETIC Metal stage instead of Qwen, against the same remote-peer emulator.
 
-    python benchmarks/synthetic_mac_stage.py --backend tbccl|ring --stage-ms 2 --sampler-ms 2 --tokens 48 --host 127.0.0.1 --peer 127.0.0.1 --port N --out PREFIX
+    python benchmarks/synthetic_mac_stage.py --backend boltccl|ring --stage-ms 2 --sampler-ms 2 --tokens 48 --host 127.0.0.1 --peer 127.0.0.1 --port N --out PREFIX
 
 Per decode step it does exactly the pipeline's rank-0 sequence with no model, no KV cache and no sampler graph: [sampler-like GPU chain] [graph build] [stage-like GPU
 chain] step_complete send(1,1,1024) all_gather(1,1,1024), over the real communication backend, so that "Metal compute separated by communication gaps" can be
@@ -65,7 +65,7 @@ def calibrate(ws, x, target_ms):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--backend", choices=["tbccl", "ring"], required=True)
+    ap.add_argument("--backend", choices=["boltccl", "ring"], required=True)
     ap.add_argument("--stage-ms", type=float, default=2.0)
     ap.add_argument("--sampler-ms", type=float, default=2.0)
     ap.add_argument("--tokens", type=int, default=48)

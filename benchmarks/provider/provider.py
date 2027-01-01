@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Benchmark provider entry point for exo-tbccl (TBCCL benchmark provider protocol 1).
+"""Benchmark provider entry point for exo-boltccl (BoltCCL benchmark provider protocol 1).
 
     python provider.py describe     one JSON object on stdout: identity, protocol, workloads, requirements and what this environment provides
     python provider.py validate F   F is a JSON file with a workload configuration; prints {"ok": bool, "errors": [...]}
 
 Both operations are lightweight and self-contained: they import no framework, load no model, touch no device, start no server and open no network connection. They look
 framework packages up by metadata only. Logs go to stderr; stdout carries the JSON object and nothing else. The workload scripts in this directory are started by the
-TBCCL benchmark runner (``python -m benchmarks.suite``), which owns process supervision; run one directly for a standalone measurement (see the README in this directory).
+BoltCCL benchmark runner (``python -m benchmarks.suite``), which owns process supervision; run one directly for a standalone measurement (see the README in this directory).
 """
 from __future__ import annotations
 
@@ -18,26 +18,26 @@ import platform
 import sys
 
 PROTOCOL_VERSION = 1
-RESULT_SCHEMAS = ["tbccl-bench-result/1"]
-PROVIDER_ID = 'exo-tbccl'
-DISTRIBUTION = 'exo-tbccl'
+RESULT_SCHEMAS = ["boltccl-bench-result/1"]
+PROVIDER_ID = 'exo-boltccl'
+DISTRIBUTION = 'exo-boltccl'
 WORKLOADS = ['correctness', 'latency', 'throughput', 'transport_ab', 'stage_profile', 'large_model', 'lifecycle']
 PLATFORMS = ['linux', 'darwin']
 MEMORY_KINDS = ['host', 'cuda', 'metal']
 DEVICE_PAIRINGS = ['cuda-metal', 'metal-metal']
-REQUIRED_PACKAGES = [('exo', 'exo'), ('exo_tbccl', 'exo-tbccl'), ('mlx', 'mlx')]
+REQUIRED_PACKAGES = [('exo', 'exo'), ('exo_boltccl', 'exo-boltccl'), ('mlx', 'mlx')]
 OPTIONAL_PACKAGES = [('psutil', 'psutil')]
 REQUIRED_VERSIONS = {'python': '>=3.13',
- 'exo-tbccl': '>=0.3,<0.4',
+ 'exo-boltccl': '>=0.3,<0.4',
  'exo': 'tensorsofthewall/exo-fork tag tbccl-integration-v3 (revision 4724b8bfa1ee3a58faa7832ddc0d6609eb1d6da0)',
  'mlx': "0.32.0 (Linux CUDA); 0.32.4.dev20261013+0e3ff3643 (macOS, exo's pin)",
- 'libtbccl': {'c_abi': [1], 'minimum_package': '0.6.0'}}
-RUNTIME_CAPABILITIES = ['exo cluster with the MlxRing and MlxTbccl placements', 'TBCCL communicator (MlxTbccl)', 'MLX CUDA on Linux, MLX Metal on macOS (DLPack compatibility check on Metal)']
+ 'libboltccl': {'c_abi': [1], 'minimum_package': '0.6.0'}}
+RUNTIME_CAPABILITIES = ['exo cluster with the MlxRing and MlxBoltccl placements', 'BoltCCL communicator (MlxBoltccl)', 'MLX CUDA on Linux, MLX Metal on macOS (DLPack compatibility check on Metal)']
 MODEL_CONFIGURATION = {'required': True, 'note': 'an MLX model already present on every host; the provider never downloads models. Reference configuration: Qwen3-0.6B-8bit'}
 CONFIGURATION_SCHEMA = {'type': 'object',
  'required': ['workload'],
  'properties': {'workload': {'type': 'string'},
-                'backend': {'type': 'string', 'enum': ['MlxRing', 'MlxTbccl']},
+                'backend': {'type': 'string', 'enum': ['MlxRing', 'MlxBoltccl']},
                 'stage_layers': {'type': 'string'},
                 'stage_hosts': {'type': 'string'},
                 'concurrency': {'type': 'integer', 'minimum': 1},
@@ -62,8 +62,8 @@ def _has_module(name):
 
 
 def native_modules():
-    """SHA-256 and size of each compiled extension the installed distribution ships (the TBCCL library bundled in an adapter wheel is linked into it), so a result names the exact binary that ran and
-    not the TBCCL checkout it was compared with. None when the distribution is not installed; the file contents are only read, never loaded."""
+    """SHA-256 and size of each compiled extension the installed distribution ships (the BoltCCL library bundled in an adapter wheel is linked into it), so a result names the exact binary that ran and
+    not the BoltCCL checkout it was compared with. None when the distribution is not installed; the file contents are only read, never loaded."""
     try:
         dist = importlib.metadata.distribution(DISTRIBUTION)
     except importlib.metadata.PackageNotFoundError:
@@ -91,8 +91,8 @@ def availability():
             reasons.append(f"Python package '{distribution}' (module '{module}') is not installed in this interpreter")
     for module, distribution in OPTIONAL_PACKAGES:
         detected[distribution] = _version(distribution) if _has_module(module) else None
-    if _has_module("exo_tbccl") and _version("exo-tbccl") and not (_version("exo-tbccl") or "").startswith("0.3."):
-        reasons.append(f"exo-tbccl {_version('exo-tbccl')} is outside the supported series 0.3")
+    if _has_module("exo_boltccl") and _version("exo-boltccl") and not (_version("exo-boltccl") or "").startswith("0.3."):
+        reasons.append(f"exo-boltccl {_version('exo-boltccl')} is outside the supported series 0.3")
     return {"status": "environment_missing" if reasons else "available", "reasons": reasons, "detected": detected}
 
 
@@ -141,7 +141,7 @@ def validate(config):
     if config.get("activity_policy") and config.get("tier") != "fastpath":
         errors.append("an activity policy is experimental: set tier to 'fastpath' to enable it explicitly; the default benchmark never enables one")
     if config.get("backend") == "MlxRing" and config.get("activity_policy"):
-        errors.append("activity policies apply to MlxTbccl only")
+        errors.append("activity policies apply to MlxBoltccl only")
     return errors
 
 

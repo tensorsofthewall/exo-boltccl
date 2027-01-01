@@ -1,9 +1,9 @@
 """Inspect a built exo-boltccl wheel WITHOUT importing it.
 
-    python tools/inspect_wheel.py dist/exo_tbccl-*.whl [--json OUT] [--allow-local-platform]
+    python tools/inspect_wheel.py dist/exo_boltccl-*.whl [--json OUT] [--allow-local-platform]
 
-Fails (exit 1) on: a missing module or metadata; a missing licence file; a version that disagrees with exo_tbccl/__init__.py; a wheel tag that is not valid for publication (Linux: manylinux_*, never a bare linux_*; macOS: macosx_*_arm64); development files (tests, tools,
-docs, examples, sources) or build-machine paths in any member, an extension that depends on libtbccl or libcudart at run time or has an absolute runtime search path.
+Fails (exit 1) on: a missing module or metadata; a missing licence file; a version that disagrees with exo_boltccl/__init__.py; a wheel tag that is not valid for publication (Linux: manylinux_*, never a bare linux_*; macOS: macosx_*_arm64); development files (tests, tools,
+docs, examples, sources) or build-machine paths in any member, an extension that depends on libboltccl or libcudart at run time or has an absolute runtime search path.
 """
 import argparse
 import json
@@ -13,8 +13,8 @@ import subprocess
 import sys
 import zipfile
 
-MODULE = "exo_tbccl"
-REQUIRED = ["exo_tbccl/__init__.py", "exo_tbccl/group.py", "exo_tbccl/bridge.py"]
+MODULE = "exo_boltccl"
+REQUIRED = ["exo_boltccl/__init__.py", "exo_boltccl/group.py", "exo_boltccl/bridge.py"]
 NATIVE = True
 SYSTEM_DIRS = ("/usr/lib", "/usr/lib64", "/lib", "/lib64", "/usr/local/lib")
 DEV_PREFIXES = ("tests/", "tools/", "docs/", "examples/", "src/", "benchmarks/", ".github/")
@@ -65,9 +65,9 @@ def main():
     if not any(re.fullmatch(r".*\.dist-info/licenses/LICENSE", n) or re.fullmatch(r".*\.dist-info/LICENSE", n) for n in names):
         problems.append("the licence file is not in the wheel")
     ver_in_name = os.path.basename(a.wheel).split("-")[1]
-    ver_src = re.search(r'__version__ = "([^"]+)"', z.read("exo_tbccl/__init__.py").decode()) if "exo_tbccl/__init__.py" in names else None
+    ver_src = re.search(r'__version__ = "([^"]+)"', z.read("exo_boltccl/__init__.py").decode()) if "exo_boltccl/__init__.py" in names else None
     if not ver_src or ver_src.group(1) != ver_in_name:
-        problems.append(f"wheel version {ver_in_name} != exo_tbccl/__init__.py {ver_src.group(1) if ver_src else None}")
+        problems.append(f"wheel version {ver_in_name} != exo_boltccl/__init__.py {ver_src.group(1) if ver_src else None}")
     if False:
         meta_ver = re.search(r"^Version: (.+)$", text, re.M)
         if not meta_ver or meta_ver.group(1) != ver_in_name:
@@ -85,8 +85,8 @@ def main():
         problems.append(f"expected exactly one TCP-only compiled extension {MODULE}/_native.*, found {exts}")
     if len(native_exts) > 1:
         problems.append(f"expected at most one native compiled extension {MODULE}/_native_rdma.*, found {native_exts}")
-    if not {"exo_tbccl/_loader.py", "exo_tbccl/_migration.py"} <= set(names):
-        problems.append("exo_tbccl/_loader.py or exo_tbccl/_migration.py is missing")
+    if not {"exo_boltccl/_loader.py", "exo_boltccl/_migration.py"} <= set(names):
+        problems.append("exo_boltccl/_loader.py or exo_boltccl/_migration.py is missing")
     if any("libibverbs" in n or re.search(r"(^|/)lib(rdmacm|mlx|nl-)", n) for n in names):
         problems.append("the wheel vendors an RDMA library; the system libibverbs must be used (the provider has to match it)")
     report["native_core"] = bool(native_exts)
@@ -108,7 +108,7 @@ def main():
                 needed = re.findall(r"NEEDED\)\s+Shared library: \[([^\]]+)\]", out)
                 rpaths = [p for m in re.finditer(r"\((?:RUNPATH|RPATH)\)\s+Library (?:runpath|rpath): \[([^\]]*)\]", out) for p in m.group(1).split(":") if p]
                 for n in needed:
-                    if "tbccl" in n or "cudart" in n:
+                    if "boltccl" in n or "cudart" in n:
                         problems.append(f"the extension depends on {n} at run time (BoltCCL and the CUDA runtime must be linked statically)")
             rdma = [n for n in needed if re.search(r"libibverbs|librdma", os.path.basename(n))]
             if is_native and not rdma:

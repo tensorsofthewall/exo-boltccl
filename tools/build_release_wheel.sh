@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Build a publishable exo-boltccl wheel against an installed TBCCL prefix.
-#   TBCCL_ROOT=<TCP-only prefix> [TBCCL_NATIVE_ROOT=<prefix built with the native Verbs transport>] tools/build_release_wheel.sh <out-dir>
-# With TBCCL_NATIVE_ROOT the wheel carries both cores (exo_tbccl._native and exo_tbccl._native_rdma); without it, only the TCP-only one.
-# Linux: run inside a manylinux_2_28 environment with the CUDA 13 toolkit headers (the TBCCL CUDA archive links the static CUDA runtime, so the wheel has no
+# Build a publishable exo-boltccl wheel against an installed BoltCCL prefix.
+#   BOLTCCL_ROOT=<TCP-only prefix> [BOLTCCL_NATIVE_ROOT=<prefix built with the native Verbs transport>] tools/build_release_wheel.sh <out-dir>
+# With BOLTCCL_NATIVE_ROOT the wheel carries both cores (exo_boltccl._native and exo_boltccl._native_rdma); without it, only the TCP-only one.
+# Linux: run inside a manylinux_2_28 environment with the CUDA 13 toolkit headers (the BoltCCL CUDA archive links the static CUDA runtime, so the wheel has no
 # libcudart dependency); the wheel is repaired with auditwheel and must come out as a genuine manylinux wheel.
 # macOS: build on arm64 with MACOSX_DEPLOYMENT_TARGET set (the wheel tag follows it); delocate lists the dependencies, which must all be system libraries.
-# Either way the wheel is then inspected (tag, licence, version, no private paths, no development files, no run-time dependency on TBCCL or CUDA).
+# Either way the wheel is then inspected (tag, licence, version, no private paths, no development files, no run-time dependency on BoltCCL or CUDA).
 set -euo pipefail
 OUT=${1:?output directory}
-: "${TBCCL_ROOT:?set TBCCL_ROOT to an installed TBCCL prefix}"
+: "${BOLTCCL_ROOT:?set BOLTCCL_ROOT to an installed BoltCCL prefix}"
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 mkdir -p "$OUT"
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git -C "$HERE" log -1 --format=%ct)}  # whole-file reproducible wheels: zip entries carry the commit time

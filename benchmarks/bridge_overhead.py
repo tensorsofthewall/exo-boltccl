@@ -1,4 +1,4 @@
-"""Loopback ping-pong: raw C ABI binding vs TbcclPipelineComm (MLX arrays), plus a per-stage breakdown of the bridge. No physical link.
+"""Loopback ping-pong: raw C ABI binding vs BoltcclPipelineComm (MLX arrays), plus a per-stage breakdown of the bridge. No physical link.
 
     python benchmarks/bridge_overhead.py [--iters 300]
 
@@ -28,11 +28,11 @@ def q(xs, p):
 def worker(rank, world, ex, iters):
     import mlx.core as mx
 
-    from exo_tbccl import bridge
-    from exo_tbccl._loader import native
-    from exo_tbccl.group import TbcclPipelineComm
+    from exo_boltccl import bridge
+    from exo_boltccl._loader import native
+    from exo_boltccl.group import BoltcclPipelineComm
 
-    comm = TbcclPipelineComm.create(rank, world, ex, bind_host="127.0.0.1", advertise_host="127.0.0.1", timeout_ms=30000)
+    comm = BoltcclPipelineComm.create(rank, world, ex, bind_host="127.0.0.1", advertise_host="127.0.0.1", timeout_ms=30000)
     nat = comm._comm
     peer = 1 - rank
     out = {}
@@ -47,14 +47,14 @@ def worker(rank, world, ex, iters):
             for i in range(iters + warm):
                 t0 = time.perf_counter()
                 if rank == 0:
-                    nat.send(sp, size, native.TBCCL_MEMORY_HOST, -1, peer).wait()
-                    nat.recv(rp, size, native.TBCCL_MEMORY_HOST, -1, peer).wait()
+                    nat.send(sp, size, native.BOLTCCL_MEMORY_HOST, -1, peer).wait()
+                    nat.recv(rp, size, native.BOLTCCL_MEMORY_HOST, -1, peer).wait()
                 else:
-                    nat.recv(rp, size, native.TBCCL_MEMORY_HOST, -1, peer).wait()
-                    nat.send(sp, size, native.TBCCL_MEMORY_HOST, -1, peer).wait()
+                    nat.recv(rp, size, native.BOLTCCL_MEMORY_HOST, -1, peer).wait()
+                    nat.send(sp, size, native.BOLTCCL_MEMORY_HOST, -1, peer).wait()
                 if i >= warm:
                     raw.append((time.perf_counter() - t0) * 1e6)
-            # --- native binding on the MLX array's own storage, borrowed once (the TBCCL memory-provider cost without any per-op bridge work)
+            # --- native binding on the MLX array's own storage, borrowed once (the BoltCCL memory-provider cost without any per-op bridge work)
             x = mx.zeros((size // 2,), dtype=mx.bfloat16)
             mx.eval(x)
             y0 = mx.zeros((size // 2,), dtype=mx.bfloat16)
@@ -72,21 +72,21 @@ def worker(rank, world, ex, iters):
                 if i >= warm:
                     nat_dev.append((time.perf_counter() - t0) * 1e6)
             as_host = []
-            if bs.kind != native.TBCCL_MEMORY_HOST:  # diagnostic only: the same managed/shared storage declared as plain host memory
+            if bs.kind != native.BOLTCCL_MEMORY_HOST:  # diagnostic only: the same managed/shared storage declared as plain host memory
                 for i in range(iters + warm):
                     t0 = time.perf_counter()
                     if rank == 0:
-                        nat.send(bs.ptr, bs.nbytes, native.TBCCL_MEMORY_HOST, -1, peer).wait()
-                        nat.recv(br.ptr, br.nbytes, native.TBCCL_MEMORY_HOST, -1, peer).wait()
+                        nat.send(bs.ptr, bs.nbytes, native.BOLTCCL_MEMORY_HOST, -1, peer).wait()
+                        nat.recv(br.ptr, br.nbytes, native.BOLTCCL_MEMORY_HOST, -1, peer).wait()
                     else:
-                        nat.recv(br.ptr, br.nbytes, native.TBCCL_MEMORY_HOST, -1, peer).wait()
-                        nat.send(bs.ptr, bs.nbytes, native.TBCCL_MEMORY_HOST, -1, peer).wait()
+                        nat.recv(br.ptr, br.nbytes, native.BOLTCCL_MEMORY_HOST, -1, peer).wait()
+                        nat.send(bs.ptr, bs.nbytes, native.BOLTCCL_MEMORY_HOST, -1, peer).wait()
                     if i >= warm:
                         as_host.append((time.perf_counter() - t0) * 1e6)
             label = bs.label
             bs.release()
             br.release()
-            # --- TbcclPipelineComm on MLX arrays
+            # --- BoltcclPipelineComm on MLX arrays
             via = []
             stages = {"export": [], "submit": [], "wait": [], "alloc": []}
             for i in range(iters + warm):

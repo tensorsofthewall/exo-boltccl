@@ -1,4 +1,4 @@
-"""The diagnostic trace hook against a stand-in exo_tbccl package (offline): it does nothing without its variable, and with it the logger gets a file handler and the CopyStats of every
+"""The diagnostic trace hook against a stand-in exo_boltccl package (offline): it does nothing without its variable, and with it the logger gets a file handler and the CopyStats of every
 communicator are written to a JSON snapshot."""
 import json
 import os
@@ -13,7 +13,7 @@ HOOK = str(Path(__file__).resolve().parents[1] / "trace_hook")
 FAKE_GROUP = '''
 import logging
 from dataclasses import dataclass, field
-log = logging.getLogger("exo_tbccl")
+log = logging.getLogger("exo_boltccl")
 
 @dataclass
 class CopyStats:
@@ -21,7 +21,7 @@ class CopyStats:
     direct_bytes: int = 0
     materialized_copies: int = 0
 
-class TbcclPipelineComm:
+class BoltcclPipelineComm:
     def __init__(self, rank):
         self._rank = rank
         self.stats = CopyStats()
@@ -31,8 +31,8 @@ class TbcclPipelineComm:
 '''
 
 SCRIPT = '''
-import exo_tbccl.group as g
-c = g.TbcclPipelineComm(1)
+import exo_boltccl.group as g
+c = g.BoltcclPipelineComm(1)
 c.send(4096)
 print("done")
 '''
@@ -42,17 +42,17 @@ class Hook(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
-        pkg = self.tmp / "pkgs" / "exo_tbccl"
+        pkg = self.tmp / "pkgs" / "exo_boltccl"
         pkg.mkdir(parents=True)
         (pkg / "__init__.py").write_text("")
         (pkg / "group.py").write_text(FAKE_GROUP)
 
     def run_script(self, trace):
-        env = {k: v for k, v in os.environ.items() if k not in ("TBCCL_B6_TRACE_DIR", "PYTHONPATH")}
+        env = {k: v for k, v in os.environ.items() if k not in ("BOLTCCL_B6_TRACE_DIR", "PYTHONPATH")}
         env["PYTHONPATH"] = os.pathsep.join([HOOK, str(self.tmp / "pkgs")])
         if trace:
-            env["TBCCL_B6_TRACE_DIR"] = str(self.tmp / "trace")
-        return subprocess.run([sys.executable, "-c", SCRIPT], env=env, cwd=str(self.tmp), capture_output=True, text=True, timeout=60)  # not the repository root, which holds the real exo_tbccl package
+            env["BOLTCCL_B6_TRACE_DIR"] = str(self.tmp / "trace")
+        return subprocess.run([sys.executable, "-c", SCRIPT], env=env, cwd=str(self.tmp), capture_output=True, text=True, timeout=60)  # not the repository root, which holds the real exo_boltccl package
 
     def test_nothing_happens_without_the_variable(self):
         out = self.run_script(False)
@@ -62,7 +62,7 @@ class Hook(unittest.TestCase):
     def test_log_lines_and_copy_stats_are_captured_when_asked(self):
         out = self.run_script(True)
         self.assertEqual((out.returncode, out.stdout.strip()), (0, "done"), out.stderr)
-        logs = list((self.tmp / "trace").glob("exo_tbccl-*.log"))
+        logs = list((self.tmp / "trace").glob("exo_boltccl-*.log"))
         self.assertEqual(len(logs), 1)
         line = logs[0].read_text().strip()
         self.assertTrue(line.endswith("rank 1 send bytes=4096"))

@@ -46,7 +46,7 @@ def analyse(rec_path, res_path):
     thr = {t: [(x[6].get(t, [0, 0])[0] + x[6].get(t, [0, 0])[1]) for x in rows] for t in tids}
     msys = [x[6].get(min(tids, key=int), [0, 0])[1] for x in rows]
     tot = {t: thr[t][-1] - thr[t][0] for t in tids}
-    main = min(tids, key=int)  # the Python main thread is the first (lowest) thread id; the Ring worker / TBCCL workers are later threads
+    main = min(tids, key=int)  # the Python main thread is the first (lowest) thread id; the Ring worker / BoltCCL workers are later threads
     steps = {}
     for e in ev:
         if e["step"] < 0 or e["label"].startswith("prefill:") or e["depth"] != 0:

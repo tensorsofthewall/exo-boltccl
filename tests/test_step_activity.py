@@ -1,4 +1,4 @@
-"""EXO_TBCCL_STEP_ACTIVITY (the step-activity work opt-in experiment): helper lifecycle, bounds, inertness off Metal, exactness, failure paths."""
+"""EXO_BOLTCCL_STEP_ACTIVITY (the step-activity work opt-in experiment): helper lifecycle, bounds, inertness off Metal, exactness, failure paths."""
 
 import os
 import resource
@@ -7,8 +7,8 @@ import time
 
 import pytest
 
-from exo_tbccl.config import FastPathConfig
-from exo_tbccl.step_activity import MetalActivityPolicy, StepActivity
+from exo_boltccl.config import FastPathConfig
+from exo_boltccl.step_activity import MetalActivityPolicy, StepActivity
 from tests.harness import run_world
 from tests.test_group import ADV
 
@@ -28,23 +28,23 @@ def _cores(seconds):
 
 
 def test_default_off_and_env_parse(monkeypatch):
-    for k in ("EXO_TBCCL_ACTIVITY_MODE", "EXO_TBCCL_ACTIVITY_DUTY", "EXO_TBCCL_ACTIVITY_MAX_MS", "EXO_TBCCL_STEP_ACTIVITY"):
+    for k in ("EXO_BOLTCCL_ACTIVITY_MODE", "EXO_BOLTCCL_ACTIVITY_DUTY", "EXO_BOLTCCL_ACTIVITY_MAX_MS", "EXO_BOLTCCL_STEP_ACTIVITY"):
         monkeypatch.delenv(k, raising=False)
     c = FastPathConfig.from_env()
     assert (c.activity_mode, c.activity_duty, c.activity_max_ms) == ("off", 1.0, 100.0)
-    monkeypatch.setenv("EXO_TBCCL_ACTIVITY_MODE", "step")
-    monkeypatch.setenv("EXO_TBCCL_ACTIVITY_DUTY", "0.5")
-    monkeypatch.setenv("EXO_TBCCL_ACTIVITY_MAX_MS", "40")
+    monkeypatch.setenv("EXO_BOLTCCL_ACTIVITY_MODE", "step")
+    monkeypatch.setenv("EXO_BOLTCCL_ACTIVITY_DUTY", "0.5")
+    monkeypatch.setenv("EXO_BOLTCCL_ACTIVITY_MAX_MS", "40")
     c = FastPathConfig.from_env()
     assert (c.activity_mode, c.activity_duty, c.activity_max_ms) == ("step", 0.5, 40.0)
-    monkeypatch.delenv("EXO_TBCCL_ACTIVITY_MODE")
-    monkeypatch.setenv("EXO_TBCCL_STEP_ACTIVITY", "1")  # the step-activity alias
+    monkeypatch.delenv("EXO_BOLTCCL_ACTIVITY_MODE")
+    monkeypatch.setenv("EXO_BOLTCCL_STEP_ACTIVITY", "1")  # the step-activity alias
     assert FastPathConfig.from_env().activity_mode == "step"
-    monkeypatch.setenv("EXO_TBCCL_ACTIVITY_MODE", "bogus")
+    monkeypatch.setenv("EXO_BOLTCCL_ACTIVITY_MODE", "bogus")
     with pytest.raises(ValueError):
         FastPathConfig.from_env()
-    monkeypatch.setenv("EXO_TBCCL_ACTIVITY_MODE", "step")
-    monkeypatch.setenv("EXO_TBCCL_ACTIVITY_DUTY", "0")
+    monkeypatch.setenv("EXO_BOLTCCL_ACTIVITY_MODE", "step")
+    monkeypatch.setenv("EXO_BOLTCCL_ACTIVITY_DUTY", "0")
     with pytest.raises(ValueError):
         FastPathConfig.from_env()
 
@@ -134,10 +134,10 @@ def _w_gathers(rank, world, ex, enabled):
     import mlx.core as mx_
     import numpy as np
 
-    _os.environ["EXO_TBCCL_ACTIVITY_MODE"] = "step" if enabled else "off"
-    from exo_tbccl.group import TbcclPipelineComm
+    _os.environ["EXO_BOLTCCL_ACTIVITY_MODE"] = "step" if enabled else "off"
+    from exo_boltccl.group import BoltcclPipelineComm
 
-    comm = TbcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000)
+    comm = BoltcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000)
     ok = True
     for i in range(20):
         x = mx_.array(np.full((1, 512), rank * 100 + i, dtype=np.float32))
@@ -171,11 +171,11 @@ def _w_peer_death_in_window(rank, world, ex):
     import mlx.core as mx_
     import numpy as np
 
-    _os.environ["EXO_TBCCL_ACTIVITY_MODE"] = "step"
-    from exo_tbccl.errors import TbcclError
-    from exo_tbccl.group import TbcclPipelineComm
+    _os.environ["EXO_BOLTCCL_ACTIVITY_MODE"] = "step"
+    from exo_boltccl.errors import BoltcclError
+    from exo_boltccl.group import BoltcclPipelineComm
 
-    comm = TbcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000)
+    comm = BoltcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000)
     g = comm.all_gather(mx_.array(np.ones((1, 64), dtype=np.float32)))
     mx_.eval(g)
     if rank == 1:
@@ -185,7 +185,7 @@ def _w_peer_death_in_window(rank, world, ex):
     try:
         comm.wait(comm.recv_into_async(got, 1))
         name = "no error"
-    except TbcclError as e:
+    except BoltcclError as e:
         name = type(e).__name__
     act = comm._act
     comm.close()
@@ -231,10 +231,10 @@ def _w_exception_in_window(rank, world, ex):
     import mlx.core as mx_
     import numpy as np
 
-    _os.environ["EXO_TBCCL_ACTIVITY_MODE"] = "step"
-    from exo_tbccl.group import TbcclPipelineComm
+    _os.environ["EXO_BOLTCCL_ACTIVITY_MODE"] = "step"
+    from exo_boltccl.group import BoltcclPipelineComm
 
-    comm = TbcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000)
+    comm = BoltcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000)
     g = comm.all_gather(mx_.array(np.ones((1, 64), dtype=np.float32)))
     mx_.eval(g)
     try:

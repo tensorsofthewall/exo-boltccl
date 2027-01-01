@@ -9,12 +9,12 @@ exo-boltccl is an optional package that lets [exo](https://github.com/exo-explor
 :::
 
 ```{note}
-**Release.** The current release is 0.6.0 (TBCCL C ABI 1 / wire protocol 4, MLX 0.32), which bundles BoltCCL 0.8.0, carries a native-capable core beside the TCP-only one and is the renamed exo-tbccl. It is experimental.
+**Release.** The current release is 0.6.0 (BoltCCL C ABI 1 / wire protocol 4, MLX 0.32), which bundles BoltCCL 0.8.0, carries a native-capable core beside the TCP-only one and is the renamed exo-boltccl. It is experimental.
 ```
 
 <nav class="tb-eco" aria-label="BoltCCL ecosystem: the four documentation sites">
 <ul>
-<li class="tb-tbccl"><a href="https://boltccl.tensorsofthewall.com/en/latest/"><span class="tb-eco-name">boltccl</span><span class="tb-eco-role">native runtime</span></a></li>
+<li class="tb-boltccl"><a href="https://boltccl.tensorsofthewall.com/en/latest/"><span class="tb-eco-name">boltccl</span><span class="tb-eco-role">native runtime</span></a></li>
 <li class="tb-torch"><a href="https://boltccl.tensorsofthewall.com/projects/torch/en/latest/"><span class="tb-eco-name">torch-boltccl</span><span class="tb-eco-role">PyTorch backend</span></a></li>
 <li class="tb-vllm"><a href="https://boltccl.tensorsofthewall.com/projects/vllm/en/latest/"><span class="tb-eco-name">vllm-boltccl</span><span class="tb-eco-role">vLLM integration</span></a></li>
 <li class="tb-exo" aria-current="page"><span><span class="tb-eco-name">exo-boltccl</span><span class="tb-eco-role">exo integration</span><span class="tb-eco-here">This site</span></span></li>
@@ -28,7 +28,7 @@ exo-boltccl is an optional package that lets [exo](https://github.com/exo-explor
 
 <h3>Pipeline communication for exo</h3>
 
-Adds an exo instance type, `MlxTbccl`, so the stages of a pipeline exchange activations over BoltCCL's stable C ABI.
+Adds an exo instance type, `MlxBoltccl`, so the stages of a pipeline exchange activations over BoltCCL's stable C ABI.
 
 [Overview](getting-started/overview.md) · [Fast paths](concepts/fast-paths.md)
 :::
@@ -46,7 +46,7 @@ A Mac with Metal and a Linux host with CUDA, over a Thunderbolt 4 link or any TC
 
 <h3>Backend selection</h3>
 
-Choose it per placement with `"instance_meta": "MlxTbccl"` and `"sharding": "Pipeline"`. It is offered only when `exo_tbccl` imports in exo's environment.
+Choose it per placement with `"instance_meta": "MlxBoltccl"` and `"sharding": "Pipeline"`. It is offered only when `exo_boltccl` imports in exo's environment.
 
 [Overview](getting-started/overview.md) · [Verify it is active](guides/verify-active.md)
 :::
@@ -55,7 +55,7 @@ Choose it per placement with `"instance_meta": "MlxTbccl"` and `"sharding": "Pip
 
 <h3>Built on BoltCCL</h3>
 
-The wheel carries a statically linked libtbccl and does not use PyTorch.
+The wheel carries a statically linked libboltccl and does not use PyTorch.
 
 [BoltCCL documentation](https://boltccl.tensorsofthewall.com/en/latest/) · [GitHub](https://github.com/tensorsofthewall/exo-boltccl)
 :::
@@ -95,7 +95,7 @@ A Mac and a Linux CUDA host in one exo cluster.
 
 <h3>Check it is active</h3>
 
-Confirm that the cluster really runs over `MlxTbccl`.
+Confirm that the cluster really runs over `MlxBoltccl`.
 
 [Verify it is active](guides/verify-active.md)
 :::

@@ -19,7 +19,7 @@ from pathlib import Path
 def _shared():
     """The shared stream metrics module, loaded by path under its own name: this module also runs as a flat script module next to the client on a remote host, where a package import is not available."""
     path = Path(__file__).resolve().parent / "stream_metrics.py"
-    spec = importlib.util.spec_from_file_location("_tbccl_stream_metrics", path)
+    spec = importlib.util.spec_from_file_location("_boltccl_stream_metrics", path)
     module = importlib.util.module_from_spec(spec)
     import sys
     sys.modules[spec.name] = module
@@ -31,7 +31,7 @@ _m = _shared()
 StreamError, Timeline, derive, parse_sse_line, phase_throughput, request_distributions, summarize = (
     _m.StreamError, _m.Timeline, _m.derive, _m.parse_sse_line, _m.phase_throughput, _m.request_distributions, _m.summarize)
 
-TIMELINE_SCHEMA = "tbccl-exo-request/1"
+TIMELINE_SCHEMA = "boltccl-exo-request/1"
 
 
 def event_content(obj):

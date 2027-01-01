@@ -6,7 +6,7 @@
                                             the tagged commit still descends from the recorded upstream exo base (GitHub compare API)
 
 Two different questions, kept apart: RELEASE PIN INTEGRITY (the immutable tag and SHA recorded here; a mismatch is always an INTEGRITY FAILURE) and CURRENT-ECOSYSTEM
-CONSISTENCY (this repository against tbccl's current ecosystem file; an INTEGRITY FAILURE only for the published stable version, a WARNING for an unreleased candidate).
+CONSISTENCY (this repository against boltccl's current ecosystem file; an INTEGRITY FAILURE only for the published stable version, a WARNING for an unreleased candidate).
 A tag that resolves to another commit is an INTEGRITY FAILURE; the script never updates the recorded SHA.
 """
 import argparse
@@ -66,7 +66,7 @@ def check_pin_online(manifest, rep):
 
 
 def check_current_ecosystem(manifest, rep, ecosystem_file=None, ecosystem_ref="main"):
-    """CURRENT-ECOSYSTEM CONSISTENCY: compare with release/ecosystem.json of tbccl (main, or an explicit candidate file or ref). Never a verdict on the pin itself."""
+    """CURRENT-ECOSYSTEM CONSISTENCY: compare with release/ecosystem.json of boltccl (main, or an explicit candidate file or ref). Never a verdict on the pin itself."""
     exo = manifest["frameworks"]["exo"]
     pkg = manifest["package"]
     try:
@@ -75,14 +75,14 @@ def check_current_ecosystem(manifest, rep, ecosystem_file=None, ecosystem_ref="m
         rep.add(mc.WARNING, f"the current ecosystem record could not be read ({e}); only the release pin was checked")
         return
     mine = {"exo_repo": exo["fork"], "exo_tag": exo["fork_tag"], "exo_sha": exo["fork_revision"], "exo_upstream_base": exo["upstream_base"]}
-    mc.compare_current_ecosystem(rep, eco, "exo_tbccl", mine, pkg.get("development_version"), pkg.get("released") is True)
+    mc.compare_current_ecosystem(rep, eco, "exo_boltccl", mine, pkg.get("development_version"), pkg.get("released") is True)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--online", action="store_true")
-    ap.add_argument("--ecosystem-file", help="compare with this candidate ecosystem.json instead of tbccl main")
-    ap.add_argument("--ecosystem-ref", default="main", help="compare with release/ecosystem.json at this tbccl git ref (default main)")
+    ap.add_argument("--ecosystem-file", help="compare with this candidate ecosystem.json instead of boltccl main")
+    ap.add_argument("--ecosystem-ref", default="main", help="compare with release/ecosystem.json at this boltccl git ref (default main)")
     ap.add_argument("--root", default=str(ROOT))
     args = ap.parse_args()
     manifest = mc.load_json(Path(args.root) / "compatibility.json")

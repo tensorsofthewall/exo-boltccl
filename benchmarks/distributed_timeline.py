@@ -9,9 +9,9 @@ One decode step, per rank (exo's pipeline; identical for both backends):
     rank 0:  sampler(s-1) | compute(s) | send(s) | all_gather(s)      (sampler(s-1) = the token eval that follows all_gather(s-1))
     rank 1:  sampler(s-1) | pre_recv eval | recv(s) | compute(s) | all_gather(s)
 Boundaries used (the practical start/end of each operation, the same semantic point for both backends):
-    send        tbccl: begin/end of the `send` call (bridge + native submit + Work wait);  ring: begin/end of the eval that EXECUTES the lazy Send (send_dependency_eval)
-    recv        tbccl: begin of `recv_like`, complete = end of the native wait;            ring: begin/end of the eval that executes the lazy Recv (post_recv_eval)
-    all_gather  tbccl: begin/end of the `all_gather` call;                                 ring: begin/end of the eval that executes it (post_allgather_eval)
+    send        boltccl: begin/end of the `send` call (bridge + native submit + Work wait);  ring: begin/end of the eval that EXECUTES the lazy Send (send_dependency_eval)
+    recv        boltccl: begin of `recv_like`, complete = end of the native wait;            ring: begin/end of the eval that executes the lazy Recv (post_recv_eval)
+    all_gather  boltccl: begin/end of the `all_gather` call;                                 ring: begin/end of the eval that executes it (post_allgather_eval)
 The step period seen from rank 0 (all_gather end to all_gather end) telescopes exactly into:
     resume      rank 0 all_gather end -> its sampler begin            (completion wake: the eval/call returned, the next step's graph starts)
     sampler     the driver's token eval (lm_head + argmax; every rank does it)
@@ -82,10 +82,10 @@ def by_step(ev, backend):
         d["model"] = g("eval", "model_output_eval")
         d["sampler"] = g("eval", "real_model_loopback.py:worker#4")
         d["pre_recv"] = g("eval", "pre_recv_template_eval")
-        if backend == "tbccl":
+        if backend == "boltccl":
             d["send"], d["recv"], d["ag"] = g("comm", "send"), g("comm", "recv_like"), g("comm", "all_gather")
             d["recv_begin"] = d["recv"]["t0"] if d["recv"] else None
-            wr = [e for e in evs if e["kind"] == "tbccl_wait" and e["label"] == "wait:recv"]
+            wr = [e for e in evs if e["kind"] == "boltccl_wait" and e["label"] == "wait:recv"]
             d["recv_complete"] = wr[0]["t1"] if wr else None
             d["send_begin"], d["send_end"] = (d["send"]["t0"], d["send"]["t1"]) if d["send"] else (None, None)
             d["ag_begin"], d["ag_end"] = (d["ag"]["t0"], d["ag"]["t1"]) if d["ag"] else (None, None)

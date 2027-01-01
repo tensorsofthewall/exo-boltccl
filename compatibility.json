@@ -10,7 +10,7 @@
     "release_candidate": false,
     "target_release": "0.6.0",
     "released": false,
-    "note": "0.6.0 renames the distribution exo-tbccl to exo-boltccl (BoltCCL was formerly TBCCL; the import package exo_tbccl and the backend configuration are unchanged), bundles BoltCCL 0.8.0 with a native-capable core beside the TCP-only one, and carries the unpublished development changes since 0.5.0 (a refused all_gather aborts the communicator). The exo fork pin is unchanged: the immutable fork tags still resolve their tbccl extra to the 0.3.0 wheel and the 0.6.0 wheel is installed by hand over it, after uninstalling exo-tbccl."
+    "note": "0.6.0 renames the distribution exo-boltccl to exo-boltccl (BoltCCL was formerly BoltCCL; the import package exo_boltccl and the backend configuration are unchanged), bundles BoltCCL 0.8.0 with a native-capable core beside the TCP-only one, and carries the unpublished development changes since 0.5.0 (a refused all_gather aborts the communicator). The exo fork pin is unchanged: the immutable fork tags still resolve their boltccl extra to the 0.3.0 wheel and the 0.6.0 wheel is installed by hand over it, after uninstalling exo-boltccl."
   },
   "python": {
     "requires": ">=3.13"
@@ -24,13 +24,13 @@
       ]
     },
     "exo": {
-      "integration": "the TBCCL integration series (PipelineComm seam, MlxTbccl placement, runner byte exchange) published as an immutable signed tag of the maintained exo fork",
+      "integration": "the BoltCCL integration series (PipelineComm seam, MlxBoltccl placement, runner byte exchange) published as an immutable signed tag of the maintained exo fork",
       "fork": "tensorsofthewall/exo-fork",
       "fork_tag": "tbccl-integration-v3",
       "fork_revision": "4724b8bfa1ee3a58faa7832ddc0d6609eb1d6da0",
       "upstream_base": "bc412e2230f395e652c23426a5eb88dfa515769b",
       "upstream_base_date": "2026-10-13",
-      "install": "uv sync --no-dev --locked --extra mlx-cuda13 --extra tbccl (Linux) or --extra mlx --extra tbccl (macOS), in a checkout of the tag",
+      "install": "uv sync --no-dev --locked --extra mlx-cuda13 --extra boltccl (Linux) or --extra mlx --extra boltccl (macOS), in a checkout of the tag",
       "previous_integration": {
         "fork_tag": "tbccl-integration-v2",
         "fork_revision": "d1497b28b89618172d273e70e9ac7992811635f5",
@@ -43,11 +43,11 @@
         "fork_revision": "1416807b46efd87c3601c69ce5784f51c9dd4c75",
         "upstream_base": "75d8ad2bc1eac25aaf7adb39c0784ad0def8c1b6",
         "upstream_base_date": "2026-10-12",
-        "install": "tag checkout plus an exo-tbccl 0.3.x wheel installed manually (no optional extra)"
+        "install": "tag checkout plus an exo-boltccl 0.3.x wheel installed manually (no optional extra)"
       }
     }
   },
-  "requires_tbccl": {
+  "requires_boltccl": {
     "c_abi": [
       1
     ],
@@ -85,7 +85,7 @@
         "linux-cuda"
       ],
       "model": "Qwen3-0.6B-8bit",
-      "tbccl_wire_protocol": 4,
+      "boltccl_wire_protocol": 4,
       "exo_upstream_base": "75d8ad2bc1eac25aaf7adb39c0784ad0def8c1b6",
       "layer_splits": [
         "21/7",
@@ -100,7 +100,7 @@
         "linux-cuda"
       ],
       "model": "Qwen3.8-27B-4bit",
-      "tbccl_wire_protocol": 4,
+      "boltccl_wire_protocol": 4,
       "orientations": [
         "mac-rank0",
         "linux-rank0"
@@ -117,10 +117,10 @@
         "linux-cuda"
       ],
       "model": "Qwen3-0.6B-8bit",
-      "tbccl_wire_protocol": 4,
+      "boltccl_wire_protocol": 4,
       "exo_fork_tag": "tbccl-integration-v2",
       "exo_fork_revision": "d1497b28b89618172d273e70e9ac7992811635f5",
-      "install": "optional tbccl extra",
+      "install": "optional boltccl extra",
       "layer_splits": [
         "7/21"
       ],
@@ -133,10 +133,10 @@
         "linux-cuda"
       ],
       "model": "Qwen3-0.6B-8bit",
-      "tbccl_wire_protocol": 4,
+      "boltccl_wire_protocol": 4,
       "exo_fork_tag": "tbccl-integration-v3",
       "exo_fork_revision": "4724b8bfa1ee3a58faa7832ddc0d6609eb1d6da0",
-      "adapter": "exo-tbccl 0.5.0 wheels installed over the locked environments",
+      "adapter": "exo-boltccl 0.5.0 wheels installed over the locked environments",
       "orientations": [
         "linux-rank0",
         "mac-rank0"
@@ -147,8 +147,8 @@
   "distribution": {
     "name": "exo-boltccl",
     "replaces": [
-      "exo-tbccl"
+      "exo-boltccl"
     ],
-    "import_name": "exo_tbccl"
+    "import_name": "exo_boltccl"
   }
 }

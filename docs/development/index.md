@@ -1,12 +1,12 @@
 # Development
 
-This repository, **exo-boltccl**, is the exo adapter. It owns the MLX bridge, the C ABI binding and `TbcclPipelineComm`, and nothing of the transport or of exo's orchestration.
+This repository, **exo-boltccl**, is the exo adapter. It owns the MLX bridge, the C ABI binding and `BoltcclPipelineComm`, and nothing of the transport or of exo's orchestration.
 
 | Belongs here | Does not belong here |
 |---|---|
 | the MLX to BoltCCL bridge (DLPack, memory-kind mapping) | communication algorithms, TCP code, staging (these are BoltCCL) |
 | the CPython binding of the BoltCCL C ABI | exo discovery, placement, topology, shard assignment (these are exo) |
-| `TbcclPipelineComm`, typed errors, optional fast paths | a dependency on torch-boltccl, vllm-boltccl or PyTorch |
+| `BoltcclPipelineComm`, typed errors, optional fast paths | a dependency on torch-boltccl, vllm-boltccl or PyTorch |
 | tests and probes for the above | model loading and scheduling |
 
 Start with [contributing](contributing.md) and [where should this change go?](where-should-this-change-go.md) and the [code map](code-map.md). The rules for the code base are in `AGENTS.md`.

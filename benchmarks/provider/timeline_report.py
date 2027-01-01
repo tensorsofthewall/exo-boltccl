@@ -7,17 +7,17 @@ Every interval is a *measured* difference of two events on the same process's mo
 
     post         previous LL_EXIT      -> FL_ENTER       sampling, token handling and the Python loop between two forward passes
     pre_recv     FL_ENTER              -> RECV_ENTER     evaluation of the receive template
-    recv_call    RECV_ENTER            -> RECV_EXIT      MlxTbccl: allocation + borrow + submit + the blocking wait; MlxRing: building a lazy node
-    recv_eval    RECV_EXIT             -> FL_EXIT        MlxRing: the mx.eval that performs the receive (the wait for the upstream stage); MlxTbccl: a status check
+    recv_call    RECV_ENTER            -> RECV_EXIT      MlxBoltccl: allocation + borrow + submit + the blocking wait; MlxRing: building a lazy node
+    recv_eval    RECV_EXIT             -> FL_EXIT        MlxRing: the mx.eval that performs the receive (the wait for the upstream stage); MlxBoltccl: a status check
     build        FL_EXIT               -> LL_ENTER       Python graph construction of the stage's layers (the GPU is idle)
     compute      LL_ENTER              -> STEP_COMPLETE  last layer construction plus the mx.eval of the whole stage graph (GPU execution and synchronization)
     send_call    SEND_ENTER            -> SEND_EXIT
-    send_eval    SEND_EXIT (or STEP_COMPLETE) -> GATHER_ENTER   MlxRing: the mx.eval that performs the send; MlxTbccl: a status check
+    send_eval    SEND_EXIT (or STEP_COMPLETE) -> GATHER_ENTER   MlxRing: the mx.eval that performs the send; MlxBoltccl: a status check
     gather_call  GATHER_ENTER          -> GATHER_EXIT
-    gather_eval  GATHER_EXIT           -> LL_EXIT        MlxRing: the mx.eval that performs the all_gather (the wait for the peer); MlxTbccl: a status check
+    gather_eval  GATHER_EXIT           -> LL_EXIT        MlxRing: the mx.eval that performs the all_gather (the wait for the peer); MlxBoltccl: a status check
     period       previous LL_EXIT      -> LL_EXIT        token to token on this rank (decode only)
 
-MlxTbccl only, summed over the step and *contained in* the call intervals above: ``alloc`` (destination allocation and mx.eval), ``borrow`` (view evaluation + DLPack export),
+MlxBoltccl only, summed over the step and *contained in* the call intervals above: ``alloc`` (destination allocation and mx.eval), ``borrow`` (view evaluation + DLPack export),
 ``submit`` (the native call that queues the Work), ``wait`` (the blocking wait including any bounded spin), ``drain`` and ``reap``. ``wait`` is the only interval in which the thread
 can be blocked on the peer; it contains the peer's compute, so it is not a cost of the transport by itself. ``other`` is the residual of the measured partition, not an estimate.
 Communicator calls made before FL_ENTER (for example exo's per-token task agreement) are reported as ``x_gather`` and ``x_alloc``/``x_wait``/``x_borrow``/``x_submit``; they are contained in ``post``.
@@ -36,7 +36,7 @@ import os
 import statistics
 import sys
 
-SCHEMA = "tbccl-decode-timeline-report/1"
+SCHEMA = "boltccl-decode-timeline-report/1"
 SHIFT = 6
 MASK = (1 << SHIFT) - 1
 INTERVALS = ("post", "pre_recv", "recv_call", "recv_eval", "build", "compute", "send_call", "send_eval", "gather_call", "gather_eval")

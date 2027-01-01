@@ -6,8 +6,8 @@ import pytest
 def _worker(rank, world, ex):
     import mlx.core as mx
 
-    from exo_tbccl import _cuda_caps
-    from exo_tbccl._loader import native
+    from exo_boltccl import _cuda_caps
+    from exo_boltccl._loader import native
 
     x = (mx.arange(1024, dtype=mx.float32) * 3).view(mx.uint32)
     mx.eval(x)

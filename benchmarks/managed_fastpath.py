@@ -18,10 +18,10 @@ from tests.managed_worker import pingpong  # noqa: E402
 
 SIZES = [2048, 8192, 65536, 1048576]
 MODES = {
-    "cuda": {"EXO_TBCCL_CUDA_MANAGED_MODE": "cuda"},
-    "host-send": {"EXO_TBCCL_CUDA_MANAGED_MODE": "host", "EXO_TBCCL_MANAGED_DIRS": "send"},
-    "host-recv": {"EXO_TBCCL_CUDA_MANAGED_MODE": "host", "EXO_TBCCL_MANAGED_DIRS": "recv"},
-    "host-both": {"EXO_TBCCL_CUDA_MANAGED_MODE": "host", "EXO_TBCCL_MANAGED_DIRS": "send,recv"},
+    "cuda": {"EXO_BOLTCCL_CUDA_MANAGED_MODE": "cuda"},
+    "host-send": {"EXO_BOLTCCL_CUDA_MANAGED_MODE": "host", "EXO_BOLTCCL_MANAGED_DIRS": "send"},
+    "host-recv": {"EXO_BOLTCCL_CUDA_MANAGED_MODE": "host", "EXO_BOLTCCL_MANAGED_DIRS": "recv"},
+    "host-both": {"EXO_BOLTCCL_CUDA_MANAGED_MODE": "host", "EXO_BOLTCCL_MANAGED_DIRS": "send,recv"},
 }
 
 

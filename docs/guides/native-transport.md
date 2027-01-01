@@ -6,18 +6,18 @@ Exo-BoltCCL uses TCP everywhere unless the **experimental native RDMA transport*
 
 | Module | Linked against | Needs at load time |
 |---|---|---|
-| `exo_tbccl._native` | BoltCCL 0.8.0 without the native transport | nothing beyond MLX and the C++ runtime |
-| `exo_tbccl._native_rdma` | BoltCCL 0.8.0 with the native Verbs transport | `libibverbs.so.1` (Linux) or `/usr/lib/librdma.dylib` (macOS) |
+| `exo_boltccl._native` | BoltCCL 0.8.0 without the native transport | nothing beyond MLX and the C++ runtime |
+| `exo_boltccl._native_rdma` | BoltCCL 0.8.0 with the native Verbs transport | `libibverbs.so.1` (Linux) or `/usr/lib/librdma.dylib` (macOS) |
 
 ## Which one is used
 
-1. `EXO_TBCCL_CORE=tcp` selects the TCP-only module; `EXO_TBCCL_CORE=native` requires the native one and fails at import if it or its library is missing.
+1. `EXO_BOLTCCL_CORE=tcp` selects the TCP-only module; `EXO_BOLTCCL_CORE=native` requires the native one and fails at import if it or its library is missing.
 2. Otherwise the native module is used when it is in the wheel **and** the system RDMA library can be loaded, and the TCP-only module in every other case. So a host without rdma-core (or a Mac without `librdma`) imports and runs exactly as the TCP-only wheel does.
 3. If the native module was selected, a failure to import it is an error. It is never replaced silently.
 
-`python -c "import exo_tbccl; print(exo_tbccl.__version__, exo_tbccl.core_info())"` prints `core` (`native` or `tcp`), `core_module` and why.
+`python -c "import exo_boltccl; print(exo_boltccl.__version__, exo_boltccl.core_info())"` prints `core` (`native` or `tcp`), `core_module` and why.
 
-Selecting the native module does not by itself use native transport. BoltCCL's default profile uses it per communicator only when a `tbrdma*` device is published on the host, both ranks are able to, and the world has exactly two ranks; otherwise the communicator uses TCP, silently on hosts without an activated device. `TBCCL_TRANSPORT=tcp` forces TCP for every communicator.
+Selecting the native module does not by itself use native transport. BoltCCL's default profile uses it per communicator only when a `tbrdma*` device is published on the host, both ranks are able to, and the world has exactly two ranks; otherwise the communicator uses TCP, silently on hosts without an activated device. `BOLTCCL_TRANSPORT=tcp` forces TCP for every communicator.
 
 ## Scope
 

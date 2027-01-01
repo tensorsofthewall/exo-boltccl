@@ -7,6 +7,6 @@
 * **Model loading is separate.** Load time and deletion time are timed on their own and are not part of decode figures.
 * **Clocks.** Each interval uses one machine's monotonic clock; timestamps of different machines are never subtracted.
 * **Default versus experimental.** The default benchmark never enables an optional fast path or activity policy. Experimental runs are a separate tier and are never pooled with the default.
-* **Observed difference versus cause.** A difference between MlxRing and MlxTbccl is a measured difference between two integrations. Naming a cause needs an experiment that isolates it.
+* **Observed difference versus cause.** A difference between MlxRing and MlxBoltccl is a measured difference between two integrations. Naming a cause needs an experiment that isolates it.
 * **Hardware observability.** Link state and interface counters are checked around each lifecycle. Where PCIe AER is disabled the result says AER was unavailable instead of reporting zero errors.
 * **Not covered.** Model quality, long prompts on the 8 GiB GPU, more than two nodes, other model families, and the physical link rate (these benchmarks run over TCP).

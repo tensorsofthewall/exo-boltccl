@@ -36,7 +36,7 @@ Every duration uses one machine's monotonic clock. Timestamps of different machi
 | `exo_correctness` | greedy token streams against a single-device reference, repeated requests, instance recreation and cancellation |
 | `exo_latency` | one request at a time: TTFT, TPOT, ITL and E2E |
 | `exo_throughput` | output-token and request throughput at a fixed closed-loop concurrency |
-| `exo_transport_ab` | `MlxRing` against `MlxTbccl` with the same model, placement and workload, interleaved |
+| `exo_transport_ab` | `MlxRing` against `MlxBoltccl` with the same model, placement and workload, interleaved |
 | `exo_stage_profile` | per-stage diagnostic timing and resource cost (traced runs are never mixed with throughput runs) |
 | `exo_large_model` | a model that needs the combined device memory of both machines |
 | `exo_lifecycle` | cluster start, placement, model load, first request, instance deletion and shutdown |

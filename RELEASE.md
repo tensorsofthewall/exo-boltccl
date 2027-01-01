@@ -7,7 +7,7 @@ First decide what kind of change this is: the table in [the maintenance policy](
 ## Before tagging
 
 1. The CHANGELOG describes what changed for users in the version, with no development chronology.
-2. Set the version fields in `compatibility.json` (keep `released` false until the release is published) and run `python3 tools/check_release_state.py --tag vX.Y.Z`. It checks the version against the manifest, the sources, the CHANGELOG, the ABI and wire protocol, the BoltCCL line (`--tbccl-root`) and refuses a stable tag on a release-candidate version.
+2. Set the version fields in `compatibility.json` (keep `released` false until the release is published) and run `python3 tools/check_release_state.py --tag vX.Y.Z`. It checks the version against the manifest, the sources, the CHANGELOG, the ABI and wire protocol, the BoltCCL line (`--boltccl-root`) and refuses a stable tag on a release-candidate version.
 3. Run the `maintenance` workflow by hand on `main`: no INTEGRITY FAILURE or RELEASE SURFACE FAILURE.
 4. Run the full test matrix on every platform the manifest lists, and the documented validation for the release; record the results in the validation page for the version.
 5. Physical qualification: the physical exo pipeline run across the Mac and the Linux host, from the public wheels and the pinned exo fork tag (a change to the adapter runtime, the exo integration or the framework pin needs it). Record the commands, the commit and the artifact checksums in the validation page.
@@ -18,7 +18,7 @@ First decide what kind of change this is: the table in [the maintenance policy](
 
 Before the tag exists, the release text is checked against the intended version. A version bump that leaves the README, the homepage or the installation commands describing the previous release must not pass.
 
-a. Run `python3 tools/check_release_docs.py --tbccl-root <TBCCL checkout> --tag vX.Y.Z`. It derives the version from the source and `compatibility.json` (not from the live ecosystem manifest, which is only updated after publishing) and checks the README status line, the documentation homepage, the download and tag URLs, every artifact name against `release_assets`, and the expected output of the version commands. The `release-preflight` workflow runs it too. The wheel that the `tbccl` extra of the immutable `tbccl-integration-v3` fork tag installs is an older wheel on purpose; the check keeps it apart from the current wheel (`versions` in `tools/release_docs.json`), so confirm that the README, the installation page and the verification page say which version a user should see on each path.
+a. Run `python3 tools/check_release_docs.py --boltccl-root <BoltCCL checkout> --tag vX.Y.Z`. It derives the version from the source and `compatibility.json` (not from the live ecosystem manifest, which is only updated after publishing) and checks the README status line, the documentation homepage, the download and tag URLs, every artifact name against `release_assets`, and the expected output of the version commands. The `release-preflight` workflow runs it too. The wheel that the `boltccl` extra of the immutable `tbccl-integration-v3` fork tag installs is an older wheel on purpose; the check keeps it apart from the current wheel (`versions` in `tools/release_docs.json`), so confirm that the README, the installation page and the verification page say which version a user should see on each path.
 b. Read the installation commands of the README and the installation page once as a user would: current-version URLs, artifact names that exist in `release_assets`, and the version that the verification command should print.
 c. Check that benchmark tools are described as what they are: the benchmark runner and the framework providers are part of the source of a release, not of the binary archives or wheels.
 d. Review the release statements of the homepage and the README by eye. The checker confirms version numbers, not meaning.
@@ -40,7 +40,7 @@ i. **README as a PyPI long description.** `pyproject.toml` uses `readme = "READM
 12. Create the GitHub release from the tag (a pre-release for a release candidate) with the changelog section, the artifacts, `SHA256SUMS` and the SBOMs. The release body links the installation guide, the compatibility page, the known limitations, the validation page and the current ecosystem page, and names the exact framework fork pin.
 13. Publish to a package registry only after the artifacts have been inspected: none is used at present.
 14. In a follow-up change on `main`, set `released` to true.
-15. In the tbccl repository, update `release/ecosystem.json` (version, tag, commit, pins) in the same release cycle and run `python3 tools/check_ecosystem_manifest.py --online`; nothing else duplicates the current ecosystem status.
+15. In the boltccl repository, update `release/ecosystem.json` (version, tag, commit, pins) in the same release cycle and run `python3 tools/check_ecosystem_manifest.py --online`; nothing else duplicates the current ecosystem status.
 
 ## After publishing
 
@@ -62,7 +62,7 @@ exo-boltccl releases a platform wheel per supported platform tuple, and a source
 ## Provenance
 
 - Build provenance: GitHub artifact attestations created by the release workflow with the repository's built-in OIDC identity. No long-lived credential is required.
-- Verification: `gh attestation verify <artifact> --repo <owner>/exo-tbccl`.
+- Verification: `gh attestation verify <artifact> --repo <owner>/exo-boltccl`.
 - Checksums: a `SHA256SUMS` file is attached to each release. Signing the checksum file is optional until a maintainer signing key is set up.
 - The `release-artifacts` workflow builds the artifacts, writes the SBOMs and `SHA256SUMS`, and attests them; it is the only place artifacts are built.
 

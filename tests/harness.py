@@ -11,7 +11,7 @@ SPAWN = mp.get_context("spawn")
 
 
 class Exchange:
-    """The ByteExchange handed to TbcclPipelineComm.create inside a rank process."""
+    """The ByteExchange handed to BoltcclPipelineComm.create inside a rank process."""
 
     def __init__(self, conn: Any) -> None:
         self.conn = conn

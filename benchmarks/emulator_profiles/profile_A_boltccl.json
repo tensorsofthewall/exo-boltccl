@@ -1,10 +1,10 @@
 {
  "orientation": "A",
- "backend": "tbccl",
+ "backend": "boltccl",
  "emulated_rank": 0,
  "source": [
-  "phys_A_tbccl.rank0.json",
-  "phys_A_tbccl2.rank0.json"
+  "phys_A_boltccl.rank0.json",
+  "phys_A_boltccl2.rank0.json"
  ],
  "n_steps": 24,
  "median_us": {

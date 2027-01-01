@@ -19,11 +19,11 @@ def pingpong(rank, world, ex, env, dtype, nbytes, iters, direction="both", verif
     import mlx.core as mx
     import numpy as np
 
-    from exo_tbccl.group import TbcclPipelineComm
+    from exo_boltccl.group import BoltcclPipelineComm
 
     dt = getattr(mx, dtype)
     n = nbytes // dt.size
-    comm = TbcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=30000)
+    comm = BoltcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=30000)
     consume_us, recv_us, send_us, rtt_us = [], [], [], []
     try:
         peer = 1 - rank

@@ -1,4 +1,4 @@
-"""CUDA managed-memory capability inspection through the CUDA driver API (ctypes; no CUDA build dependency, internal to exo_tbccl).
+"""CUDA managed-memory capability inspection through the CUDA driver API (ctypes; no CUDA build dependency, internal to exo_boltccl).
 
 kDLCUDAManaged says only that storage came from cudaMallocManaged. Whether the CPU may touch it while the GPU is active, and what that costs, is
 a property of the system, so the adapter asks the driver instead of inferring it from the OS or the GPU generation.

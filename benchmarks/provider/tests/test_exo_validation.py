@@ -9,7 +9,7 @@ from common import FIXTURES
 REAL = json.loads((FIXTURES / "exo" / "state_single_ring_ready.json").read_text())
 
 
-def two_node(kind="MlxTbcclInstance", layers=(7, 21), total=28, ready=True, model="mlx-community/Qwen3-0.6B-8bit"):
+def two_node(kind="MlxBoltcclInstance", layers=(7, 21), total=28, ready=True, model="mlx-community/Qwen3-0.6B-8bit"):
     st = copy.deepcopy(REAL)
     iid = next(iter(st["instances"]))
     body = next(iter(st["instances"][iid].values()))
@@ -43,14 +43,14 @@ class Real(unittest.TestCase):
 
 class Placement(unittest.TestCase):
     def check(self, st, **kw):
-        kw.setdefault("backend", "MlxTbccl")
+        kw.setdefault("backend", "MlxBoltccl")
         return validation.check_placement(st, **kw)
 
-    def test_good_two_stage_tbccl_placement(self):
+    def test_good_two_stage_boltccl_placement(self):
         self.assertEqual(self.check(two_node(), layers=(7, 21)), [])
 
     def test_wrong_instance_kind(self):
-        self.assertTrue(any("is not MlxTbcclInstance" in p for p in self.check(two_node(kind="MlxRingInstance"))))
+        self.assertTrue(any("is not MlxBoltcclInstance" in p for p in self.check(two_node(kind="MlxRingInstance"))))
 
     def test_unexpected_single_node_placement(self):
         self.assertTrue(any("1 runners placed" in p for p in self.check(REAL, backend="MlxRing")))
@@ -120,19 +120,19 @@ class LinkAddresses(unittest.TestCase):
 
     def test_addresses_on_the_link_pass(self):
         st = self.with_hosts({"n0": "192.0.2.1", "n1": "192.0.2.2"})
-        self.assertEqual(validation.check_placement(st, backend="MlxTbccl", link_addresses=["192.0.2.1", "192.0.2.2"]), [])
+        self.assertEqual(validation.check_placement(st, backend="MlxBoltccl", link_addresses=["192.0.2.1", "192.0.2.2"]), [])
 
     def test_ring_style_host_lists_with_a_wildcard_listen_address(self):
         st = self.with_hosts({"n0": [{"ip": "0.0.0.0", "port": 1}, {"ip": "192.0.2.2", "port": 1}], "n1": [{"ip": "192.0.2.1", "port": 1}, {"ip": "0.0.0.0", "port": 1}]})
-        self.assertEqual(validation.check_placement(st, backend="MlxTbccl", link_addresses=["192.0.2.1", "192.0.2.2"]), [])
+        self.assertEqual(validation.check_placement(st, backend="MlxBoltccl", link_addresses=["192.0.2.1", "192.0.2.2"]), [])
 
     def test_management_lan_address_is_reported(self):
         st = self.with_hosts({"n0": "192.0.2.1", "n1": "192.0.2.7"})
-        self.assertTrue(any("outside the data link" in p for p in validation.check_placement(st, backend="MlxTbccl", link_addresses=["192.0.2.1", "192.0.2.2"])))
+        self.assertTrue(any("outside the data link" in p for p in validation.check_placement(st, backend="MlxBoltccl", link_addresses=["192.0.2.1", "192.0.2.2"])))
 
     def test_no_addresses_at_all_is_reported(self):
         st = self.with_hosts({})
-        self.assertTrue(validation.check_placement(st, backend="MlxTbccl", link_addresses=["192.0.2.1", "192.0.2.2"]))
+        self.assertTrue(validation.check_placement(st, backend="MlxBoltccl", link_addresses=["192.0.2.1", "192.0.2.2"]))
 
 
 class Readiness(unittest.TestCase):

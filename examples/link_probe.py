@@ -1,4 +1,4 @@
-"""Two-host correctness probe for TbcclPipelineComm with real MLX arrays (Linux CUDA <-> Mac Metal). Correctness only, payloads <= 1 MiB.
+"""Two-host correctness probe for BoltcclPipelineComm with real MLX arrays (Linux CUDA <-> Mac Metal). Correctness only, payloads <= 1 MiB.
 
     python examples/link_probe.py --rank R --world 2 --host <this host's reachable IP> --dir <exchange dir> [--timeout-s 60]
 
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import mlx.core as mx
 
-from exo_tbccl.group import TbcclPipelineComm
+from exo_boltccl.group import BoltcclPipelineComm
 
 
 def pattern(shape, dtype, seed):
@@ -68,7 +68,7 @@ def main():
     Path(a.dir).mkdir(parents=True, exist_ok=True)
     rank, world = a.rank, a.world
     peer = 1 - rank
-    comm = TbcclPipelineComm.create(rank, world, FileExchange(a.dir, rank, world, a.timeout_s), bind_host=a.host, advertise_host=a.host, timeout_ms=int(a.timeout_s * 1000))
+    comm = BoltcclPipelineComm.create(rank, world, FileExchange(a.dir, rank, world, a.timeout_s), bind_host=a.host, advertise_host=a.host, timeout_ms=int(a.timeout_s * 1000))
     report = {"rank": rank, "device": str(mx.default_device()), "checks": {}}
     ok = True
 

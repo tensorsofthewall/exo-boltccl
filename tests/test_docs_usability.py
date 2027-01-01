@@ -1,6 +1,6 @@
 """The onboarding, troubleshooting and contributor pages keep the structure that makes them usable, and the commands they name still exist.
 
-Static checks of docs/ and the repository tree; no build, no network, no download, no hardware. The same file is used by all four TBCCL repositories.
+Static checks of docs/ and the repository tree; no build, no network, no download, no hardware. The same file is used by all four BoltCCL repositories.
 """
 import json
 import re
@@ -116,7 +116,7 @@ class Troubleshooting(unittest.TestCase):
         owner = section(read(self.PAGE), "Which layer owns the error").lower()
         for layer in ("operating system", "network configuration", "external dependencies"):
             self.assertIn(layer, owner)
-        self.assertRegex(owner, r"native tbccl")
+        self.assertRegex(owner, r"native boltccl")
 
     def test_checks_say_not_to_change_settings(self):
         t = read(self.PAGE)
@@ -209,9 +209,9 @@ class Onboarding(unittest.TestCase):
     def test_immutable_tags_and_pins_are_unchanged(self):
         facts = {
             "exo-boltccl": ["tbccl-integration-v3", "tbccl-integration-v2", "tbccl-integration-v1", "4724b8bfa1ee3a58faa7832ddc0d6609eb1d6da0", "0.3.0", CURRENT_VERSION],
-            "vllm-tbccl": ["v0.31.0-tbccl1", "fa4f934586bc27ac974a54183237594d1dc28fc5", "0.31.0"],
-            "torch-tbccl": ["--no-deps", "2.13.0", "cu130"],
-            "boltccl": ["tbccl-0.6.1-linux-x86_64.tar.gz", "SHA256SUMS", "TBCCL::tbccl_c"],
+            "vllm-boltccl": ["v0.31.0-tbccl1", "fa4f934586bc27ac974a54183237594d1dc28fc5", "0.31.0"],
+            "torch-boltccl": ["--no-deps", "2.13.0", "cu130"],
+            "boltccl": ["tbccl-0.6.1-linux-x86_64.tar.gz", "SHA256SUMS", "BoltCCL::boltccl_c"],
         }
         text = read("getting-started/install.md")
         for fact in facts[SITE]:
@@ -226,13 +226,13 @@ class Onboarding(unittest.TestCase):
         self.assertRegex(t, r"`tbccl-integration-v1`[^\n]*\*\*" + re.escape(CURRENT_VERSION) + r"\*\*")
         ladder = read("guides/verify-active.md")
         self.assertIn("discovery", section(ladder, "The verification order").lower())
-        self.assertRegex(section(ladder, "The verification order"), r"(?s)Exo.*IPv6.*TBCCL.*IPv4|IPv6 link-local multicast, the second IPv4 TCP")
+        self.assertRegex(section(ladder, "The verification order"), r"(?s)Exo.*IPv6.*BoltCCL.*IPv4|IPv6 link-local multicast, the second IPv4 TCP")
 
     def test_vllm_keeps_the_pairings_distinct(self):
-        if SITE != "vllm-tbccl":
+        if SITE != "vllm-boltccl":
             self.skipTest("vllm only")
         t = section(read("getting-started/install.md"), "Which pairing do I need?")
-        for fact in ("CUDA and CPU", "CUDA and Metal", "v0.31.0-tbccl1", "VLLM_TBCCL_BACKEND"):
+        for fact in ("CUDA and CPU", "CUDA and Metal", "v0.31.0-tbccl1", "VLLM_BOLTCCL_BACKEND"):
             self.assertIn(fact, t)
         q = read("getting-started/quickstart.md")
         self.assertIn("must be equal", section(q, "Settings that must agree, and those that must differ"))

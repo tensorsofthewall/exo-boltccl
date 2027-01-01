@@ -1,12 +1,12 @@
 name: release-artifacts
 
-# Builds, validates and describes the exo-boltccl release wheels from one exact commit of this repository and one exact commit of the TBCCL core. It only uploads
+# Builds, validates and describes the exo-boltccl release wheels from one exact commit of this repository and one exact commit of the BoltCCL core. It only uploads
 # GitHub Actions artifacts: no tag, no GitHub Release, no package upload, and no tag trigger.
 on:
   workflow_dispatch:
     inputs:
-      tbccl_ref:
-        description: "TBCCL core ref (tag or commit) to build against"
+      boltccl_ref:
+        description: "BoltCCL core ref (tag or commit) to build against"
         required: false
         default: "v0.8.0"
       release_tag:
@@ -29,19 +29,19 @@ permissions:
 env:
   MANYLINUX_IMAGE: quay.io/pypa/manylinux_2_28_x86_64@sha256:076b19ef6e698f28649fa817c49d14443201e01da85240e8e52f93e8daa49bff
   SLIM_IMAGE: python@sha256:fe14fd57a4c0361110eaa0c284112b189750bcb43fb04bb5d1ee7b7744027ccf
-  TBCCL_REF: ${{ inputs.tbccl_ref || 'v0.8.0' }}
+  BOLTCCL_REF: ${{ inputs.boltccl_ref || 'v0.8.0' }}
 
 jobs:
   guard:
-    name: release guard (version, manifest, pins, TBCCL line)
+    name: release guard (version, manifest, pins, BoltCCL line)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: tensorsofthewall/boltccl
-          ref: ${{ env.TBCCL_REF }}
-          path: tbccl-core
+          ref: ${{ env.BOLTCCL_REF }}
+          path: boltccl-core
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.13"
@@ -50,7 +50,7 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           ARGS=(); [ -z "$RELEASE_TAG" ] || ARGS+=(--tag "$RELEASE_TAG")
-          python3 tools/check_release_state.py --tbccl-root tbccl-core "${ARGS[@]}"
+          python3 tools/check_release_state.py --boltccl-root boltccl-core "${ARGS[@]}"
       - name: Framework pin
         run: python3 tools/check_framework_pin.py
 
@@ -59,7 +59,7 @@ jobs:
     needs: guard
     runs-on: ubuntu-24.04
     outputs:
-      tbccl_sha: ${{ steps.core_sha.outputs.sha }}
+      boltccl_sha: ${{ steps.core_sha.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,11 +67,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: tensorsofthewall/boltccl
-          ref: ${{ env.TBCCL_REF }}
-          path: tbccl
+          ref: ${{ env.BOLTCCL_REF }}
+          path: boltccl
       - name: Record the core commit
         id: core_sha
-        run: echo "sha=$(git -C tbccl rev-parse HEAD)" >> "$GITHUB_OUTPUT" && git -C tbccl rev-parse HEAD
+        run: echo "sha=$(git -C boltccl rev-parse HEAD)" >> "$GITHUB_OUTPUT" && git -C boltccl rev-parse HEAD
       - name: Build, repair, inspect and rebuild in manylinux_2_28
         run: |
           mkdir -p out
@@ -90,7 +90,7 @@ jobs:
           if-no-files-found: error
 
   linux-clean-install:
-    name: Linux clean install and tests (python 3.13, no CUDA, no TBCCL)
+    name: Linux clean install and tests (python 3.13, no CUDA, no BoltCCL)
     needs: linux-wheel
     runs-on: ubuntu-24.04
     steps:
@@ -107,13 +107,13 @@ jobs:
             python -m venv /clean && . /clean/bin/activate
             bash /repo/tools/ci/bootstrap_pip.sh
             pip install -q /wh/*.whl
-            python -c "import exo_tbccl; print(\"imported from\", exo_tbccl.__file__, exo_tbccl.__version__)"
-            echo "libraries the native module needs:"; ldd /clean/lib/python3.13/site-packages/exo_tbccl/_native*.so
-            ! ldd /clean/lib/python3.13/site-packages/exo_tbccl/_native*.so | grep -q -E "cudart|not found"
+            python -c "import exo_boltccl; print(\"imported from\", exo_boltccl.__file__, exo_boltccl.__version__)"
+            echo "libraries the native module needs:"; ldd /clean/lib/python3.13/site-packages/exo_boltccl/_native*.so
+            ! ldd /clean/lib/python3.13/site-packages/exo_boltccl/_native*.so | grep -q -E "cudart|not found"
             pip install -q pytest numpy psutil "mlx[cpu]==0.32.*"
             # a copy of the checkout WITHOUT the package sources, so the installed wheel is what gets imported
-            mkdir /r && cd /repo && tar --exclude=./exo_tbccl --exclude=./src --exclude=./.git -cf - . | tar -xf - -C /r && cd /r
-            # test_code_map_paths_exist checks the paths named in docs/development/code-map.md against the source tree (exo_tbccl/, src/), which this copy
+            mkdir /r && cd /repo && tar --exclude=./exo_boltccl --exclude=./src --exclude=./.git -cf - . | tar -xf - -C /r && cd /r
+            # test_code_map_paths_exist checks the paths named in docs/development/code-map.md against the source tree (exo_boltccl/, src/), which this copy
             # deliberately lacks. It runs against the full checkout in the docs workflow; everything else runs here against the installed wheel.
             python -m pytest -q -p no:cacheprovider -p no:asyncio -k "not test_code_map_paths_exist" tests'
 
@@ -128,8 +128,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: tensorsofthewall/boltccl
-          ref: ${{ env.TBCCL_REF }}
-          path: tbccl
+          ref: ${{ env.BOLTCCL_REF }}
+          path: boltccl
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.13"
@@ -140,10 +140,10 @@ jobs:
           bash exo-boltccl/tools/ci/bootstrap_pip.sh
           python -m pip install --quiet "build==1.6.1" "delocate==0.13.0" "scikit-build-core==0.11.6" ninja
           mkdir -p out/inputs
-          (cd tbccl && scripts/package_native.sh --out "$PWD/../core")
-          cp core/tbccl-*.tar.gz out/inputs/
-          mkdir pfx && tar -xzf core/tbccl-*.tar.gz -C pfx
-          export TBCCL_ROOT=$(ls -d "$PWD"/pfx/tbccl-*)
+          (cd boltccl && scripts/package_native.sh --out "$PWD/../core")
+          cp core/boltccl-*.tar.gz out/inputs/
+          mkdir pfx && tar -xzf core/boltccl-*.tar.gz -C pfx
+          export BOLTCCL_ROOT=$(ls -d "$PWD"/pfx/boltccl-*)
           for n in 1 2; do (cd exo-boltccl && rm -rf build && tools/build_release_wheel.sh "$PWD/../wheel$n"); done
           python exo-boltccl/tools/release_metadata.py compare wheel1/*.whl wheel2/*.whl | tee out/reproducibility.txt
           cp wheel1/*.whl out/ && cp wheel1/inspect.json out/inspect.json
@@ -158,8 +158,8 @@ jobs:
           python -m venv /tmp/clean && . /tmp/clean/bin/activate
           bash "$GITHUB_WORKSPACE/exo-boltccl/tools/ci/bootstrap_pip.sh"
           pip install --quiet out/*.whl
-          cd /tmp && python -c "import exo_tbccl; print('imported from', exo_tbccl.__file__, exo_tbccl.__version__)"
-          otool -L /tmp/clean/lib/python3.13/site-packages/exo_tbccl/_native*.so
+          cd /tmp && python -c "import exo_boltccl; print('imported from', exo_boltccl.__file__, exo_boltccl.__version__)"
+          otool -L /tmp/clean/lib/python3.13/site-packages/exo_boltccl/_native*.so
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheel-macos-arm64
@@ -192,7 +192,7 @@ jobs:
           EPOCH=$(date -u -d "@$(git log -1 --format=%ct)" +%Y-%m-%dT%H:%M:%SZ)
           for d in parts/wheel-linux-x86_64 parts/wheel-macos-arm64; do
             w=$(ls $d/*.whl); cp "$w" release/
-            coreargs=""; for c in $d/inputs/tbccl-*.tar.gz; do coreargs="$coreargs --core-archive $c"; done
+            coreargs=""; for c in $d/inputs/boltccl-*.tar.gz; do coreargs="$coreargs --core-archive $c"; done
             flags=""; [ "$d" = parts/wheel-linux-x86_64 ] && flags="--bundles-cuda-runtime"
             python tools/release_metadata.py sbom "release/$(basename "$w")" --out "release/$(basename "$w").spdx.json" --repo exo-boltccl --commit "$GITHUB_SHA" --epoch "$EPOCH" --homepage https://boltccl.tensorsofthewall.com/projects/exo/ $coreargs $flags
             python tools/release_metadata.py check-sbom "release/$(basename "$w").spdx.json" "release/$(basename "$w")"
@@ -200,7 +200,7 @@ jobs:
           python tools/release_metadata.py sums release
           (cd release && sha256sum -c SHA256SUMS)
           {
-            echo "### exo-boltccl release wheels for $GITHUB_SHA (built against TBCCL ${{ needs.linux-wheel.outputs.tbccl_sha }})"
+            echo "### exo-boltccl release wheels for $GITHUB_SHA (built against BoltCCL ${{ needs.linux-wheel.outputs.boltccl_sha }})"
             echo '| wheel | bytes | SHA-256 |'; echo '|---|---|---|'
             (cd release && for f in *.whl; do echo "| $f | $(stat -c %s "$f") | $(sha256sum "$f" | cut -d' ' -f1) |"; done)
           } >> "$GITHUB_STEP_SUMMARY"

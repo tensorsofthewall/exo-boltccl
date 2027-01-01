@@ -1,4 +1,4 @@
-"""Decode-chain latency over exo's MlxRing between two hosts (same chain as two_host_fastpath.decode_chain, for attributing the MlxRing/MlxTbccl gap).
+"""Decode-chain latency over exo's MlxRing between two hosts (same chain as two_host_fastpath.decode_chain, for attributing the MlxRing/MlxBoltccl gap).
 
     python examples/two_host_ring_chain.py --rank R --ips <rank0 ip>,<rank1 ip> [--sizes 2048,16384] [--iters 150]
 """

@@ -4,7 +4,7 @@
 
 For each gap it alternates, per iteration, three ways of spending the gap before the same GPU computation (a chain of 1024x1024 bfloat16 matmuls on a 1x1024
 activation, a decode stage's shape): `sleep` (time.sleep: the thread is descheduled, cores may drop to a low-power state), `block` (the thread blocks in
-recv() on a socket that a helper thread feeds after the gap: what TbcclPipelineComm's native wait does), `spin` (a busy loop: what MlxRing's non-blocking
+recv() on a socket that a helper thread feeds after the gap: what BoltcclPipelineComm's native wait does), `spin` (a busy loop: what MlxRing's non-blocking
 socket worker does while a transfer is pending, on a different thread but on the same machine) and `none` (back-to-back). Reports the median
 eval time and the median host graph-build time per mode. The question is only whether the modes differ; absolute numbers are machine specific.
 """

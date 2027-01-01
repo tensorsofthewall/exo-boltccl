@@ -1,6 +1,6 @@
-"""Metal activity policy (``EXO_TBCCL_ACTIVITY_MODE=step``; the step-activity work experiment, the activity-policy work policy): same-process CPU activity during the pipeline's own local work.
+"""Metal activity policy (``EXO_BOLTCCL_ACTIVITY_MODE=step``; the step-activity work experiment, the activity-policy work policy): same-process CPU activity during the pipeline's own local work.
 
-The resource-sampler work measured on the real Linux<->Mac link (orientation A) that TBCCL's blocking Mac pipeline thread is scheduled on slow (efficiency) cores while MlxRing's
+The resource-sampler work measured on the real Linux<->Mac link (orientation A) that BoltCCL's blocking Mac pipeline thread is scheduled on slow (efficiency) cores while MlxRing's
 busy-polling worker keeps the Mac fast; a helper thread that burns CPU while the pipeline does its own work restored the speed (first-use 1.1 -> 0.13 ms, stage
 4.3 -> 2.2 ms, TPOT 12.0 -> 6.6 ms). See docs/mac_activity_policy.md. The window is defined only by communicator events (no model, rank, split or orientation input)::
 
@@ -8,8 +8,8 @@ busy-polling worker keeps the Mac fast; a helper thread that burns CPU while the
             had no receive, when an ``all_gather`` completes
     closes  when the next ``all_gather`` is submitted, or at barrier / any_true / abort / close
 
-Windows only open after the first ``all_gather`` has completed (the decode loop), so prefill is untouched. A hard bound (``EXO_TBCCL_ACTIVITY_MAX_MS``, default 100)
-ends any single window by itself (a lost event, an exception or an idle gap cannot leave a core burning). ``EXO_TBCCL_ACTIVITY_DUTY`` (0 < d <= 1) burns for d of every
+Windows only open after the first ``all_gather`` has completed (the decode loop), so prefill is untouched. A hard bound (``EXO_BOLTCCL_ACTIVITY_MAX_MS``, default 100)
+ends any single window by itself (a lost event, an exception or an idle gap cannot leave a core burning). ``EXO_BOLTCCL_ACTIVITY_DUTY`` (0 < d <= 1) burns for d of every
 1 ms period inside an open window. The helper never touches tensors, Work or communicator state: it calls libc ``memset`` on a private buffer (the GIL is released for
 every call). Idle, it blocks on an event (zero CPU). It starts lazily at the first window and is joined by ``close()``.
 """
@@ -53,7 +53,7 @@ class StepActivity:
             if self._stop.is_set():  # shutdown won the race: never start a thread nobody will join
                 return
             if self._thread is None:
-                self._thread = threading.Thread(target=self._run, name="exo-tbccl-activity", daemon=True)
+                self._thread = threading.Thread(target=self._run, name="exo-boltccl-activity", daemon=True)
                 self._thread.start()
             now = time.perf_counter()
             self._opened_at = now

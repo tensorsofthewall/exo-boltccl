@@ -2,7 +2,7 @@
 thread elsewhere in the process prevent it?
 
 The cross-host timeline work's cpu_after_wait.py timed a tiny CPU-bound loop and saw no effect. The emulator runs show the PYTHON graph build of Qwen's seven transformer blocks going from
-~114 us (MlxRing) to ~785 us (TbcclPipelineComm blocking wait), and back to ~117 us with a spinner. A graph build touches many Python/C++ objects; this times three
+~114 us (MlxRing) to ~785 us (BoltcclPipelineComm blocking wait), and back to ~117 us with a spinner. A graph build touches many Python/C++ objects; this times three
 workloads right after the same wait modes: `tiny` (a small arithmetic loop), `touch` (a pointer-chasing walk over a few MB of Python objects) and `graph` (building
 ~300 lazy MLX ops, no eval).
   none | block | block+spinner (a separate thread burning CPU while this one is blocked) | spin (this thread busy-waits the gap)

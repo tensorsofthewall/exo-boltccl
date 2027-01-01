@@ -1,11 +1,11 @@
-"""Lifecycle and streaming client for a running Exo cluster (standard library only; it runs on the API host and never imports Exo, MLX or exo-tbccl).
+"""Lifecycle and streaming client for a running Exo cluster (standard library only; it runs on the API host and never imports Exo, MLX or exo-boltccl).
 
     python client.py (--spec SPEC.json | --spec-b64 BASE64) [--out-dir DIR]
 
 The suite starts the Exo nodes; this client drives the one thing that is Exo's own: the application lifecycle through its HTTP API. In order it waits for the expected nodes,
 places one instance with Exo's normal placement (``POST /place_instance``, no manual layer boundaries), reads back what was actually placed and checks it against the spec,
-waits for every runner to be ready (the model load, timed on its own), runs the ordered phases and deletes the instance (timed). Every step prints a ``TBCCL_EXO_STATE`` line with the
-raw ``/state`` evidence; every request prints a ``TBCCL_EXO_RAW`` timeline; each phase prints one ``TBCCL_EXO_BENCH`` summary. Durations use ``time.monotonic_ns``; ``time.time`` stamps
+waits for every runner to be ready (the model load, timed on its own), runs the ordered phases and deletes the instance (timed). Every step prints a ``BOLTCCL_EXO_STATE`` line with the
+raw ``/state`` evidence; every request prints a ``BOLTCCL_EXO_RAW`` timeline; each phase prints one ``BOLTCCL_EXO_BENCH`` summary. Durations use ``time.monotonic_ns``; ``time.time`` stamps
 are recorded only to align logs.
 
 Phase kinds
@@ -29,7 +29,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import metrics  # noqa: E402
 import validation  # noqa: E402
 
-PREFIX = "TBCCL_EXO_BENCH"
+PREFIX = "BOLTCCL_EXO_BENCH"
 LOCK = threading.Lock()
 
 
@@ -149,7 +149,7 @@ def wait_nodes(api, count, timeout, poll_s=1.0, stable_s=3.0):
             time.sleep(stable_s)  # membership must be stable, not just momentarily right
             st2 = api.state()
             if validation.connected(st2, count):
-                line("TBCCL_EXO_STATE", {"step": "nodes", "state": st2})
+                line("BOLTCCL_EXO_STATE", {"step": "nodes", "state": st2})
                 return (now_ns() - t0) / 1e9
         time.sleep(poll_s)
     raise TimeoutError(f"cluster not ready after {timeout}s (last seen: {last}); expected {count} nodes connected in both directions")
@@ -296,7 +296,7 @@ def run_reference(api, phase, spec):
             raise RuntimeError(f"reference request failed: {rec.get('error')}")
         cases[case_key(case)] = {"tokens": rec["token_texts"], "margins": rec["margins"], "prompt_tokens": (rec.get("usage") or {}).get("prompt_tokens"), "finish_reason": rec["finish_reason"]}
     doc = {"model": spec["model"], "backend": spec["backend"], "cases": cases, "greedy": True}
-    line("TBCCL_EXO_REFERENCE", {"name": phase["name"], "reference": doc})
+    line("BOLTCCL_EXO_REFERENCE", {"name": phase["name"], "reference": doc})
     return [r for _, r in pairs], {"reference_cases": len(cases)}, doc
 
 
@@ -368,7 +368,7 @@ def main():
     lay = validation.layout(st, iid)
     problems = validation.check_placement(st, backend=spec["backend"], model_id=spec["model"], world_size=int(spec["world_size"]), layers=spec.get("expected_layers"), instance_id=iid,
                                          link_addresses=spec.get("link_addresses"))
-    line("TBCCL_EXO_STATE", {"step": "placed", "layout": lay, "problems": problems, "state": st})
+    line("BOLTCCL_EXO_STATE", {"step": "placed", "layout": lay, "problems": problems, "state": st})
     emit({"event": "placement", "layout": lay, "problems": problems})
     status = "ok"
     try:
@@ -378,7 +378,7 @@ def main():
         result["steps"]["load_s"] = load_s
         ids, views = peer_views(spec, iid)
         agreement = validation.check_agreement({ids[n]: v for n, v in views.items()}, iid) if views else []
-        line("TBCCL_EXO_STATE", {"step": "ready", "runner_timeline": seen, "state": st, "peer_node_ids": ids, "peer_states": views, "agreement_problems": agreement})
+        line("BOLTCCL_EXO_STATE", {"step": "ready", "runner_timeline": seen, "state": st, "peer_node_ids": ids, "peer_states": views, "agreement_problems": agreement})
         emit({"event": "ready", "load_s": load_s, "runner_timeline": seen, "node_ids": ids, "agreement_problems": agreement})
         if agreement:
             raise RuntimeError("the nodes do not agree on the cluster state: " + "; ".join(agreement))
@@ -409,7 +409,7 @@ def main():
             else:
                 records, wall = run_requests(api, phase, spec, spec.get("tag"))
             for r in records:
-                line("TBCCL_EXO_RAW", {"phase": phase["name"], "request": r})
+                line("BOLTCCL_EXO_RAW", {"phase": phase["name"], "request": r})
             base = {"backend": spec["backend"], "wall_s": wall, "conc": phase.get("conc", 1), "max_tokens": phase.get("max_tokens")}
             emit({"event": "phase", **summarize_phase(phase, records, base), **extra})
     except Exception as e:  # noqa: BLE001

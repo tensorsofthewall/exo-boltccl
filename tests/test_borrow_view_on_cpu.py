@@ -1,12 +1,12 @@
-"""borrow(view_on_cpu=True) (EXO_TBCCL_ALLOC_STREAM=cpu on Metal) evaluates the metadata-only view on the CPU stream: same address, same bytes, same ownership as the default path."""
+"""borrow(view_on_cpu=True) (EXO_BOLTCCL_ALLOC_STREAM=cpu on Metal) evaluates the metadata-only view on the CPU stream: same address, same bytes, same ownership as the default path."""
 import pytest
 
 mx = pytest.importorskip("mlx.core")
 metal_only = pytest.mark.skipif(not mx.metal.is_available(), reason="the CPU-stream view is a Metal-only policy")
 
-from exo_tbccl import bridge
-from exo_tbccl.config import FastPathConfig
-from exo_tbccl.group import TbcclPipelineComm, _metal_available
+from exo_boltccl import bridge
+from exo_boltccl.config import FastPathConfig
+from exo_boltccl.group import BoltcclPipelineComm, _metal_available
 
 
 def test_the_default_path_does_not_use_the_cpu_stream_view():
@@ -14,11 +14,11 @@ def test_the_default_path_does_not_use_the_cpu_stream_view():
 
     assert inspect.signature(bridge.borrow).parameters["view_on_cpu"].default is False
     assert FastPathConfig().alloc_cpu is False
-    assert TbcclPipelineComm(object(), 0, 1, FastPathConfig())._view_cpu is False
+    assert BoltcclPipelineComm(object(), 0, 1, FastPathConfig())._view_cpu is False
 
 
 def test_the_option_only_takes_effect_on_metal():
-    comm = TbcclPipelineComm(object(), 0, 1, FastPathConfig(alloc_cpu=True))
+    comm = BoltcclPipelineComm(object(), 0, 1, FastPathConfig(alloc_cpu=True))
     assert comm._view_cpu is _metal_available()  # CUDA and CPU-only hosts keep the default path
 
 

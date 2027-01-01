@@ -1,10 +1,10 @@
 """A Mac-local emulator of the remote Linux pipeline peer, driven by the cross-host timeline physical traces.
 
-    python benchmarks/remote_peer_emulator.py --orientation A --backend tbccl --profile benchmarks/emulator_profiles/profile_A_tbccl.json \
+    python benchmarks/remote_peer_emulator.py --orientation A --backend boltccl --profile benchmarks/emulator_profiles/profile_A_boltccl.json \
         --host 127.0.0.1 --peer 127.0.0.1 --port 29900 --out /tmp/emu
 
 The real Mac stage (benchmarks/real_model_two_host.py, Qwen3-0.6B-8bit, the latency-attribution prompt) runs as the other rank over loopback with the SAME communication
-backend: TbcclPipelineComm (the real native binding) or MlxPipelineComm over the real MlxRing. Nothing is replaced by queues, pipes or shared memory, so each
+backend: BoltcclPipelineComm (the real native binding) or MlxPipelineComm over the real MlxRing. Nothing is replaced by queues, pipes or shared memory, so each
 backend's own worker/thread behaviour on the Mac is preserved. The emulator itself does no model work and no GPU work (default device = CPU); it plays the
 Linux rank's HOST timeline:
 
@@ -106,16 +106,16 @@ def make_comm(args, rank):
         return MlxPipelineComm(mx.distributed.init(backend="ring", strict=True))
     from two_host_fastpath import TcpExchange
 
-    from exo_tbccl.group import TbcclPipelineComm
+    from exo_boltccl.group import BoltcclPipelineComm
 
     ex = TcpExchange(rank, args.host, args.peer, args.port, timeout_s=1800)
-    return TbcclPipelineComm.create(rank, 2, ex, bind_host=args.host, advertise_host=args.host, timeout_ms=1800000)
+    return BoltcclPipelineComm.create(rank, 2, ex, bind_host=args.host, advertise_host=args.host, timeout_ms=1800000)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--orientation", choices=["A", "B"], required=True)
-    ap.add_argument("--backend", choices=["tbccl", "ring"], required=True)
+    ap.add_argument("--backend", choices=["boltccl", "ring"], required=True)
     ap.add_argument("--profile", required=True)
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--peer", default="127.0.0.1")

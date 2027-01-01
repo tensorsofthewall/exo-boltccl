@@ -1,12 +1,12 @@
 """Does a small GPU operation issued DURING an idle period make the next real stage computation slower (Metal)?
 
-Under TbcclPipelineComm the Mac issues several tiny GPU evals around each communication (fresh destination zeros+eval, three same-width views) while the GPU
-is otherwise idle waiting for the peer; MlxRing issues none. Physical traces showed the Mac's big evals 1.5x slower in the TBCCL runs. Sequences, each followed
+Under BoltcclPipelineComm the Mac issues several tiny GPU evals around each communication (fresh destination zeros+eval, three same-width views) while the GPU
+is otherwise idle waiting for the peer; MlxRing issues none. Physical traces showed the Mac's big evals 1.5x slower in the BoltCCL runs. Sequences, each followed
 by the same stage-like computation (a chain of 1024x1024 bfloat16 matmuls), compared on total time and on the stage's own eval time:
   idle           sleep for the full gap, then the stage                                       (ring-like)
-  idle+tiny      sleep gap/2, tiny evals (zeros + 3 views), sleep gap/2, the stage            (tbccl-like)
+  idle+tiny      sleep gap/2, tiny evals (zeros + 3 views), sleep gap/2, the stage            (boltccl-like)
   idle+tiny-cpu  the same tiny evals allocated on the CPU stream (zeros only; the views stay on the GPU)
-  idle+external-input  sleep the gap, then a stage whose input is a fresh borrowed buffer written by the host (the TBCCL receive destination)
+  idle+external-input  sleep the gap, then a stage whose input is a fresh borrowed buffer written by the host (the BoltCCL receive destination)
   busy           the stage back-to-back with the previous one                                 (GPU kept awake)
     python benchmarks/gpu_wake_micro.py [--layers 7] [--gap-ms 3] [--iters 300]
 """
@@ -31,7 +31,7 @@ def main():
 
     import ctypes
 
-    from exo_tbccl import bridge
+    from exo_boltccl import bridge
 
     stats = bridge.CopyStats()
     host = (x0 * 1.0).view(mx.uint16)
@@ -39,7 +39,7 @@ def main():
     host_bytes = bytes(memoryview(__import__("numpy").array(host)))
 
     def external(i):
-        """A TbcclPipelineComm-style receive destination: fresh zeros, evaluated, bytes written by the host through the borrowed pointer."""
+        """A BoltcclPipelineComm-style receive destination: fresh zeros, evaluated, bytes written by the host through the borrowed pointer."""
         d = mx.zeros((1, 1024), dtype=mx.bfloat16)
         mx.eval(d)
         b = bridge.borrow(d, stats, writable=True)

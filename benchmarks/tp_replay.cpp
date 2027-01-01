@@ -1,5 +1,5 @@
-// exact-size collective latency and trace-driven TP2 cadence replay over the installed TBCCL (Host memory, process per rank, two hosts or loopback).
-// A consumer built OUTSIDE the TBCCL tree against its public C++ header and static library; nothing in TBCCL is changed.
+// exact-size collective latency and trace-driven TP2 cadence replay over the installed BoltCCL (Host memory, process per rank, two hosts or loopback).
+// A consumer built OUTSIDE the BoltCCL tree against its public C++ header and static library; nothing in BoltCCL is changed.
 //
 //   tp_replay --rank R --peers ip0:port0,ip1:port1 --mode micro  [--sizes 1024,2048,...] [--ops p2p,allgather,allreduce] [--dtype bf16|f32]
 //                                                                [--gaps 0,200] [--gap-mode spin|sleep] [--iters N] [--warmup W] [--label NAME]
@@ -12,7 +12,7 @@
 //   pass (one pass = one decode token): spin/sleep the recorded gap (the shard compute), then issue the collective and wait. Each rank replays its own file, so each
 //   rank's wait for the other rank's compute reproduces itself. Reports the pass wall time per token and the share not spent in gaps.
 
-#include <tbccl/communicator.hpp>
+#include <boltccl/communicator.hpp>
 
 #include <sys/resource.h>
 #include <sys/time.h>
@@ -134,7 +134,7 @@ int main(int argc, char **argv)
         else if (a == "--profile") profile = next();
         else if (a == "--dtype") dtype = next();
     }
-    tbccl::CommunicatorOptions o;
+    boltccl::CommunicatorOptions o;
     o.rank = rank;
     for (const auto &p : split(peers_arg, ','))
     {
@@ -148,12 +148,12 @@ int main(int argc, char **argv)
     }
     o.bootstrap_timeout = std::chrono::milliseconds(60000);
     if (!g_spin) g_sleep_ratio = measure_sleep_ratio();
-    auto comm = tbccl::Communicator::create(o);
+    auto comm = boltccl::Communicator::create(o);
     const std::size_t peer = 1 - rank;
     const bool leader = rank == 0;
-    const tbccl::DataType dt = dtype == "f32" ? tbccl::DataType::Float32 : tbccl::DataType::BFloat16;
+    const boltccl::DataType dt = dtype == "f32" ? boltccl::DataType::Float32 : boltccl::DataType::BFloat16;
     const std::size_t esize = dtype == "f32" ? 4 : 2;
-    const auto view = [](std::vector<std::uint8_t> &v, std::size_t n) { return tbccl::BufferView{tbccl::MemoryKind::Host, v.data(), n, -1}; };
+    const auto view = [](std::vector<std::uint8_t> &v, std::size_t n) { return boltccl::BufferView{boltccl::MemoryKind::Host, v.data(), n, -1}; };
 
     if (mode == "replay")
     {
@@ -175,7 +175,7 @@ int main(int argc, char **argv)
         std::vector<std::uint8_t> buf(max_bytes, 0x80), g0(max_bytes), g1(max_bytes);
         const auto play = [&](const ProfileOp &p) {
             gap(p.gap_us);
-            if (p.op == "allreduce") comm->all_reduce(view(buf, p.bytes), view(buf, p.bytes), p.bytes / esize, dt, tbccl::ReduceOp::Sum).wait();
+            if (p.op == "allreduce") comm->all_reduce(view(buf, p.bytes), view(buf, p.bytes), p.bytes / esize, dt, boltccl::ReduceOp::Sum).wait();
             else if (p.op == "all_gather") comm->all_gather(view(buf, p.bytes), {view(g0, p.bytes), view(g1, p.bytes)}).wait();
             else if (p.op == "barrier") comm->barrier().wait();
         };
@@ -215,17 +215,17 @@ int main(int argc, char **argv)
                     {
                         if (leader)
                         {
-                            comm->send(view(a, bytes), bytes, tbccl::DataType::UInt8, peer).wait();
-                            comm->recv(view(in, bytes), bytes, tbccl::DataType::UInt8, peer).wait();
+                            comm->send(view(a, bytes), bytes, boltccl::DataType::UInt8, peer).wait();
+                            comm->recv(view(in, bytes), bytes, boltccl::DataType::UInt8, peer).wait();
                         }
                         else
                         {
-                            comm->recv(view(in, bytes), bytes, tbccl::DataType::UInt8, peer).wait();
-                            comm->send(view(in, bytes), bytes, tbccl::DataType::UInt8, peer).wait();
+                            comm->recv(view(in, bytes), bytes, boltccl::DataType::UInt8, peer).wait();
+                            comm->send(view(in, bytes), bytes, boltccl::DataType::UInt8, peer).wait();
                         }
                     }
                     else if (op == "allgather") comm->all_gather(view(a, bytes), {view(g0, bytes), view(g1, bytes)}).wait();
-                    else if (op == "allreduce") comm->all_reduce(view(a, bytes), view(a, bytes), bytes / esize, dt, tbccl::ReduceOp::Sum).wait();
+                    else if (op == "allreduce") comm->all_reduce(view(a, bytes), view(a, bytes), bytes / esize, dt, boltccl::ReduceOp::Sum).wait();
                 };
                 comm->barrier().wait();
                 for (int i = 0; i < warmup; ++i) { gap(gap_us); one(); }

@@ -1,4 +1,4 @@
-"""The combined configuration (EXO_TBCCL_ACTIVITY_MODE=step + EXO_TBCCL_WAIT_SPIN_MS=8) on real communicators.
+"""The combined configuration (EXO_BOLTCCL_ACTIVITY_MODE=step + EXO_BOLTCCL_WAIT_SPIN_MS=8) on real communicators.
 
 Both mechanisms are Metal-only: on a host without Metal (Linux/CUDA, CPU) the helper must never start and no wait may spin, whatever the variables say.
 """
@@ -17,12 +17,12 @@ METAL = bool(mx.metal.is_available())
 
 
 def _create(rank, world, ex, spin="8"):
-    os.environ["EXO_TBCCL_ACTIVITY_MODE"] = "step"
-    os.environ["EXO_TBCCL_ACTIVITY_DUTY"] = "1.0"
-    os.environ["EXO_TBCCL_WAIT_SPIN_MS"] = spin
-    from exo_tbccl.group import TbcclPipelineComm
+    os.environ["EXO_BOLTCCL_ACTIVITY_MODE"] = "step"
+    os.environ["EXO_BOLTCCL_ACTIVITY_DUTY"] = "1.0"
+    os.environ["EXO_BOLTCCL_WAIT_SPIN_MS"] = spin
+    from exo_boltccl.group import BoltcclPipelineComm
 
-    return TbcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000)
+    return BoltcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000)
 
 
 def _gather(comm):
@@ -68,7 +68,7 @@ def test_combined_stats_are_active_on_metal_and_zero_elsewhere():
 def _w_peer_dies_in_spin_and_window(rank, world, ex):
     import numpy as np
 
-    from exo_tbccl.errors import TbcclError
+    from exo_boltccl.errors import BoltcclError
 
     comm = _create(rank, world, ex, spin="1000")
     _gather(comm)
@@ -78,7 +78,7 @@ def _w_peer_dies_in_spin_and_window(rank, world, ex):
     t0, name = time.time(), "no error"
     try:
         comm.wait(comm.recv_into_async(np.zeros(1024, dtype=np.uint8), 1))  # window open (rank 0 never receives), the caller polls
-    except TbcclError as e:
+    except BoltcclError as e:
         name = type(e).__name__
     act = comm._act
     comm.close()
@@ -93,7 +93,7 @@ def test_peer_death_with_window_open_and_caller_polling_is_bounded():
 def _w_abort_in_spin_and_window(rank, world, ex):
     import numpy as np
 
-    from exo_tbccl.errors import TbcclError
+    from exo_boltccl.errors import BoltcclError
 
     comm = _create(rank, world, ex, spin="1000")
     _gather(comm)
@@ -105,7 +105,7 @@ def _w_abort_in_spin_and_window(rank, world, ex):
     t0, name = time.time(), "no error"
     try:
         comm.wait(comm.recv_into_async(np.zeros(1024, dtype=np.uint8), 1))
-    except TbcclError as e:
+    except BoltcclError as e:
         name = type(e).__name__
     act = comm._act
     comm.close()
@@ -203,7 +203,7 @@ def _w_idle(rank, world, ex):
     return cores
 
 
-def test_idle_communicator_in_the_combined_config_uses_no_cpu_beyond_tbccl_itself():
+def test_idle_communicator_in_the_combined_config_uses_no_cpu_beyond_boltccl_itself():
     res = run_world(2, _w_idle, timeout=120)
     ref = run_world(2, _w_idle_off, timeout=120)
     for on, off in zip(res, ref):
@@ -211,11 +211,11 @@ def test_idle_communicator_in_the_combined_config_uses_no_cpu_beyond_tbccl_itsel
 
 
 def _w_idle_off(rank, world, ex):
-    os.environ["EXO_TBCCL_ACTIVITY_MODE"] = "off"
-    os.environ["EXO_TBCCL_WAIT_SPIN_MS"] = "0"
-    from exo_tbccl.group import TbcclPipelineComm
+    os.environ["EXO_BOLTCCL_ACTIVITY_MODE"] = "off"
+    os.environ["EXO_BOLTCCL_WAIT_SPIN_MS"] = "0"
+    from exo_boltccl.group import BoltcclPipelineComm
 
-    comm = TbcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000)
+    comm = BoltcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=20000)
     _gather(comm)
     time.sleep(0.3)
     import resource
@@ -231,7 +231,7 @@ def _w_idle_off(rank, world, ex):
 
 def test_lost_wakeup_regression_150_adversarial_shutdowns():
     """The repeated physical-validation work's StepActivity close_window/shutdown race: shutdown must never be undone by a concurrent close_window, so the helper always exits and joins."""
-    from exo_tbccl.step_activity import StepActivity
+    from exo_boltccl.step_activity import StepActivity
 
     base = threading.active_count()
     for i in range(150):
@@ -259,11 +259,11 @@ def _w_exact(rank, world, ex, combined):
     import mlx.core as mx_
     import numpy as np
 
-    from exo_tbccl.group import TbcclPipelineComm
+    from exo_boltccl.group import BoltcclPipelineComm
 
-    os.environ["EXO_TBCCL_ACTIVITY_MODE"] = "step" if combined else "off"
-    os.environ["EXO_TBCCL_WAIT_SPIN_MS"] = "8" if combined else "0"
-    comm = TbcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=30000)
+    os.environ["EXO_BOLTCCL_ACTIVITY_MODE"] = "step" if combined else "off"
+    os.environ["EXO_BOLTCCL_WAIT_SPIN_MS"] = "8" if combined else "0"
+    comm = BoltcclPipelineComm.create(rank, world, ex, bind_host=ADV, advertise_host=ADV, timeout_ms=30000)
     out = {}
     for name, dt in (("float32", mx_.float32), ("bfloat16", mx_.bfloat16)):
         for i in range(4):

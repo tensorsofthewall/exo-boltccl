@@ -9,15 +9,15 @@
 
 exo-boltccl is an optional package that lets [exo](https://github.com/exo-explore/exo) (an MLX-based distributed inference system) run **pipeline-parallel text generation** across machines of different kinds, for example a Mac with Metal and a Linux host with CUDA, with [BoltCCL](https://github.com/tensorsofthewall/boltccl) moving the activations between stages over its stable C ABI. It is separate from exo and from BoltCCL, and uses no PyTorch and no MLX C++ internals.
 
-> **Status:** **0.6.0** (experimental). It is one of three independent adapters over BoltCCL (with [torch-boltccl](https://github.com/tensorsofthewall/torch-boltccl) and [vllm-boltccl](https://github.com/tensorsofthewall/vllm-boltccl)) and depends on neither. **exo-boltccl was formerly exo-tbccl** (BoltCCL was formerly TBCCL): see [migrating](docs/getting-started/migration.md) before installing over an existing exo-tbccl. The wheels also carry an experimental native-RDMA-capable core, used only where the system RDMA library loads and a Thunderbolt-RDMA device is activated; TCP is the default and the validated path ([native transport](docs/guides/native-transport.md)).
+> **Status:** **0.6.0** (experimental). It is one of three independent adapters over BoltCCL (with [torch-boltccl](https://github.com/tensorsofthewall/torch-boltccl) and [vllm-boltccl](https://github.com/tensorsofthewall/vllm-boltccl)) and depends on neither. **exo-boltccl was formerly exo-boltccl** (BoltCCL was formerly BoltCCL): see [migrating](docs/getting-started/migration.md) before installing over an existing exo-boltccl. The wheels also carry an experimental native-RDMA-capable core, used only where the system RDMA library loads and a Thunderbolt-RDMA device is activated; TCP is the default and the validated path ([native transport](docs/guides/native-transport.md)).
 
 ## What is supported
 
-- Running an exo pipeline (the `MlxTbccl` instance type) over a Thunderbolt 4 link or any TCP network between a Mac (Metal), a Linux host (CUDA) or CPU hosts.
+- Running an exo pipeline (the `MlxBoltccl` instance type) over a Thunderbolt 4 link or any TCP network between a Mac (Metal), a Linux host (CUDA) or CPU hosts.
 - Pipeline parallelism and text models only; not tensor parallelism and not image models. exo owns discovery, topology, placement and shard assignment; exo-boltccl only moves the activations.
 
 ```text
-exo (discovery, placement)  ->  exo-boltccl (MLX bridge + TbcclPipelineComm)  ->  libtbccl (statically linked, C ABI v1)  ->  TCP / Thunderbolt 4
+exo (discovery, placement)  ->  exo-boltccl (MLX bridge + BoltcclPipelineComm)  ->  libboltccl (statically linked, C ABI v1)  ->  TCP / Thunderbolt 4
 ```
 
 ## Supported configurations
@@ -35,28 +35,28 @@ Optional fast paths and Metal activity policies are off by default ([fast paths]
 
 ## Installation
 
-exo-boltccl needs an exo that contains the BoltCCL integration, which upstream exo does not: the immutable tag `tbccl-integration-v3` of [exo-fork](https://github.com/tensorsofthewall/exo-fork). You do not install BoltCCL or a separate libtbccl: the wheel contains the native runtime (C ABI 1, wire protocol 4; BoltCCL 0.8.0 in the 0.6.0 wheel, BoltCCL 0.6.0 in the 0.3.0 wheel that the `tbccl` extra installs). exo-boltccl stays an optional dependency of exo: exo works without it. Install on **every** node, in the checkout's own uv environment (Python 3.13, uv, node and Rust as for any exo source install).
+exo-boltccl needs an exo that contains the BoltCCL integration, which upstream exo does not: the immutable tag `tbccl-integration-v3` of [exo-fork](https://github.com/tensorsofthewall/exo-fork). You do not install BoltCCL or a separate libboltccl: the wheel contains the native runtime (C ABI 1, wire protocol 4; BoltCCL 0.8.0 in the 0.6.0 wheel, BoltCCL 0.6.0 in the 0.3.0 wheel that the `boltccl` extra installs). exo-boltccl stays an optional dependency of exo: exo works without it. Install on **every** node, in the checkout's own uv environment (Python 3.13, uv, node and Rust as for any exo source install).
 
-The tag's own README predates this installation method; follow the commands here. The `tbccl` extra installs the 0.3.0 release wheel on purpose, not because the pin is stale: the tag is immutable, the extra keeps resolving to 0.3.0. 0.4.0 and later add opt-in Metal options (`EXO_TBCCL_PREALLOC_GATHER`, a CPU-stream option for the borrow views) and the BoltCCL 0.8.0 runtime; install the 0.6.0 wheel by hand over the extra to have them (`uv pip install --python .venv/bin/python --no-deps <wheel URL>`). It applies on Linux x86-64 and macOS arm64 only; on any other platform it installs nothing.
+The tag's own README predates this installation method; follow the commands here. The `boltccl` extra installs the 0.3.0 release wheel on purpose, not because the pin is stale: the tag is immutable, the extra keeps resolving to 0.3.0. 0.4.0 and later add opt-in Metal options (`EXO_BOLTCCL_PREALLOC_GATHER`, a CPU-stream option for the borrow views) and the BoltCCL 0.8.0 runtime; install the 0.6.0 wheel by hand over the extra to have them (`uv pip install --python .venv/bin/python --no-deps <wheel URL>`). It applies on Linux x86-64 and macOS arm64 only; on any other platform it installs nothing.
 
 ```sh
 git clone --depth 1 --branch tbccl-integration-v3 https://github.com/tensorsofthewall/exo-fork.git
 cd exo-fork && (cd dashboard && npm install && npm run build)
 # Linux x86-64 (CUDA 13):
-uv sync --no-dev --locked --extra mlx-cuda13 --extra tbccl
+uv sync --no-dev --locked --extra mlx-cuda13 --extra boltccl
 # macOS arm64 (Metal), instead of the line above:
-#   uv sync --no-dev --locked --extra mlx --extra tbccl
-uv run --no-sync python -c "import exo_tbccl; print(exo_tbccl.is_available())"    # (True, '')
+#   uv sync --no-dev --locked --extra mlx --extra boltccl
+uv run --no-sync python -c "import exo_boltccl; print(exo_boltccl.is_available())"    # (True, '')
 ```
 
-**Upgrading to exo-boltccl 0.6.0 after that install.** The `tbccl` extra installs the **old distribution name** (`exo-tbccl` 0.3.0), and the tag cannot change. The 0.6.0 wheel is a different distribution that installs the same `exo_tbccl` package, so remove the old one first (importing with both installed stops with an error that says so), and do not run `uv sync` afterwards without `--no-sync` or it installs the old wheel again:
+**Upgrading to exo-boltccl 0.6.0 after that install.** The `boltccl` extra installs the **old distribution name** (`exo-boltccl` 0.3.0), and the tag cannot change. The 0.6.0 wheel is a different distribution that installs the same `exo_boltccl` package, so remove the old one first (importing with both installed stops with an error that says so), and do not run `uv sync` afterwards without `--no-sync` or it installs the old wheel again:
 
 ```sh
-uv pip uninstall --python .venv/bin/python exo-tbccl
+uv pip uninstall --python .venv/bin/python exo-boltccl
 # Linux x86-64:
 uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsofthewall/exo-boltccl/releases/download/v0.6.0/exo_boltccl-0.6.0-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl
 # macOS arm64: use exo_boltccl-0.6.0-cp313-cp313-macosx_14_0_arm64.whl from the same release
-uv run --no-sync python -c "import exo_tbccl; print(exo_tbccl.__version__, exo_tbccl.core_info())"    # 0.6.0 and the selected core
+uv run --no-sync python -c "import exo_boltccl; print(exo_boltccl.__version__, exo_boltccl.core_info())"    # 0.6.0 and the selected core
 ```
 
 **Legacy: `tbccl-integration-v1` and a manual wheel.** The earlier integration tag has no extra; the adapter wheel is installed by hand. It stays available and unchanged:
@@ -74,12 +74,12 @@ uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsoft
 
 With v1, a plain `uv sync` removes the manually installed wheel: later syncs use `uv sync --inexact ...`, or reinstall the wheel. [Installing](docs/getting-started/install.md) explains both paths.
 
-**Optional check and sync helper.** The development line of exo-fork (`main`, not the `tbccl-integration-v3` tag) has `tools/setup_tbccl.py`: `check` reports, without changing anything, whether the tools are present and prints the exact `uv sync` command for your platform, `sync` runs that locked sync, and `doctor` prints the installed exo, adapter and BoltCCL runtime versions, the model directories and whether the discovery and API ports are free. It installs nothing system-wide and changes no network setting. Future integration tags will contain it; the commands above remain the supported path for the tag.
+**Optional check and sync helper.** The development line of exo-fork (`main`, not the `tbccl-integration-v3` tag) has `tools/setup_boltccl.py`: `check` reports, without changing anything, whether the tools are present and prints the exact `uv sync` command for your platform, `sync` runs that locked sync, and `doctor` prints the installed exo, adapter and BoltCCL runtime versions, the model directories and whether the discovery and API ports are free. It installs nothing system-wide and changes no network setting. Future integration tags will contain it; the commands above remain the supported path for the tag.
 
 ## Verify the installation
 
 ```sh
-uv run --no-sync python -c "import exo_tbccl; print(exo_tbccl.__version__, exo_tbccl.is_available())"    # 0.3.0 (True, '') with the tbccl extra of tbccl-integration-v3; 0.6.0 (True, '') after installing the 0.6.0 wheel by hand
+uv run --no-sync python -c "import exo_boltccl; print(exo_boltccl.__version__, exo_boltccl.is_available())"    # 0.3.0 (True, '') with the boltccl extra of tbccl-integration-v3; 0.6.0 (True, '') after installing the 0.6.0 wheel by hand
 ```
 
 `(False, reason)` says what is missing. Run it on every node.
@@ -90,16 +90,16 @@ Start exo on both hosts (see [running across two hosts](docs/guides/two-host.md)
 
 ```sh
 curl -X POST localhost:52415/place_instance -H 'content-type: application/json' \
-  -d '{"model_id": "mlx-community/Qwen3-0.6B-8bit", "sharding": "Pipeline", "instance_meta": "MlxTbccl", "min_nodes": 2}'
+  -d '{"model_id": "mlx-community/Qwen3-0.6B-8bit", "sharding": "Pipeline", "instance_meta": "MlxBoltccl", "min_nodes": 2}'
 ```
 
-exo calls exo-boltccl for you; there is no separate API to learn. Confirm it is active: the instance in `GET /state` is an `MlxTbcclInstance` and the runner logs `TBCCL communicator ready` ([how do I know BoltCCL is being used?](docs/guides/verify-active.md)).
+exo calls exo-boltccl for you; there is no separate API to learn. Confirm it is active: the instance in `GET /state` is an `MlxBoltcclInstance` and the runner logs `BoltCCL communicator ready` ([how do I know BoltCCL is being used?](docs/guides/verify-active.md)).
 
 ## Minimal example (what exo does)
 
 ```python
-from exo_tbccl.group import TbcclPipelineComm
-comm = TbcclPipelineComm.create(rank, world_size, exchange, bind_host=host, advertise_host=host)
+from exo_boltccl.group import BoltcclPipelineComm
+comm = BoltcclPipelineComm.create(rank, world_size, exchange, bind_host=host, advertise_host=host)
 x = comm.recv_like(template, src)      # MLX array in, MLX array out
 comm.send(array, dst)
 y = comm.all_gather(array)
@@ -116,7 +116,7 @@ Questions, feedback and what to include in a report: [getting help](https://bolt
 
 ## Benchmarks
 
-Run the Exo pipeline benchmarks (placement and backend verification, TTFT, TPOT, throughput, CPU cost, MlxRing against MlxTbccl) on your own hardware, standalone or through the BoltCCL benchmark runner: [benchmarks](docs/benchmarks/index.md). Reference measurements from one machine pair, with their limits and the exploratory results labelled, are in the [results](docs/benchmarks/results.md).
+Run the Exo pipeline benchmarks (placement and backend verification, TTFT, TPOT, throughput, CPU cost, MlxRing against MlxBoltccl) on your own hardware, standalone or through the BoltCCL benchmark runner: [benchmarks](docs/benchmarks/index.md). Reference measurements from one machine pair, with their limits and the exploratory results labelled, are in the [results](docs/benchmarks/results.md).
 
 ## Limitations
 

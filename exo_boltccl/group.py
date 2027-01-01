@@ -1,4 +1,4 @@
-"""TbcclPipelineComm: exo's pipeline communication contract implemented over the TBCCL C ABI v1.
+"""BoltcclPipelineComm: exo's pipeline communication contract implemented over the BoltCCL C ABI v1.
 
 Nothing here interprets dtypes: every operation is byte movement. Reductions are not used; the one agreement exo needs (``any_true``) is an
 all-gather of one byte per rank followed by a local OR.
@@ -22,12 +22,12 @@ from .bridge import TRACE, Borrow, CopyStats, borrow
 from .recv_pool import ReceivePool, Slot
 from .step_activity import MetalActivityPolicy
 from .config import MANAGED_AUTO, MANAGED_CUDA, MANAGED_HOST, FastPathConfig
-from .errors import TbcclAbortedError, TbcclError, TbcclInvalidArgumentError, error_for
+from .errors import BoltcclAbortedError, BoltcclError, BoltcclInvalidArgumentError, error_for
 
 if TYPE_CHECKING:
     import mlx.core as mx
 
-log = logging.getLogger("exo_tbccl")
+log = logging.getLogger("exo_boltccl")
 
 ByteExchange = Callable[[str, bytes], Sequence[bytes]]
 """All-gather of opaque bytes supplied by the host application: ``exchange(purpose, payload)`` returns every rank's payload in rank order."""
@@ -71,7 +71,7 @@ class WaitStats:
 
 
 class Transfer:
-    """One submitted TBCCL operation plus everything that must stay alive until it is terminal."""
+    """One submitted BoltCCL operation plus everything that must stay alive until it is terminal."""
 
     __slots__ = ("work", "borrows", "op", "peer", "_terminal", "detached")
 
@@ -94,12 +94,12 @@ class Transfer:
         return self._terminal
 
 
-class TbcclPipelineComm:
+class BoltcclPipelineComm:
     def __init__(self, comm: object, rank: int, size: int, config: FastPathConfig | None = None):
         self.config = config or FastPathConfig.from_env()
         self.wait_stats = WaitStats()
         self._spin_s = self.config.wait_spin_ms / 1000.0 if self.config.wait_spin_ms > 0 and _metal_available() else 0.0
-        self._view_cpu = self.config.alloc_cpu and _metal_available()  # EXO_TBCCL_ALLOC_STREAM=cpu also keeps the borrow's metadata views off the GPU stream (Metal only)
+        self._view_cpu = self.config.alloc_cpu and _metal_available()  # EXO_BOLTCCL_ALLOC_STREAM=cpu also keeps the borrow's metadata views off the GPU stream (Metal only)
         self._act: MetalActivityPolicy | None = None
         if self.config.activity_mode == "step" and _metal_available():
             self._act = MetalActivityPolicy(self.config.activity_max_ms, self.config.activity_duty)
@@ -108,9 +108,9 @@ class TbcclPipelineComm:
         self.prealloc_used = 0  # all_gather destinations that came from _prepare_gather_dest
         self._gather_key: tuple | None = None  # (shape, dtype) of the last all_gather destination
         self._next_dest: "mx.array | None" = None  # a fresh zeroed destination prepared for the next all_gather, never shared before it is handed out
-        poison = os.environ.get("EXO_TBCCL_RECV_POISON")
+        poison = os.environ.get("EXO_BOLTCCL_RECV_POISON")
         self.pool = ReceivePool(poison=int(poison, 0) & 0xFF if poison else None)
-        self._deferred_error: TbcclError | None = None
+        self._deferred_error: BoltcclError | None = None
         self._async_sends: deque[Transfer] = deque()
         self._comm = comm
         self._rank = rank
@@ -134,18 +134,18 @@ class TbcclPipelineComm:
         advertise_host: str | None = None,
         timeout_ms: int = 0,
         config: FastPathConfig | None = None,
-    ) -> "TbcclPipelineComm":
+    ) -> "BoltcclPipelineComm":
         """UniqueId exchange -> BootstrapBegin -> endpoint blob all-gather -> BootstrapComplete. ``exchange`` is the host's opaque all-gather."""
         uids = exchange("uid", native.unique_id())
         if len(uids) != world_size or any(len(u) != 16 for u in uids):
-            raise TbcclInvalidArgumentError(native.TBCCL_INVALID_ARGUMENT, "bootstrap", "unique-id exchange returned malformed data")
+            raise BoltcclInvalidArgumentError(native.BOLTCCL_INVALID_ARGUMENT, "bootstrap", "unique-id exchange returned malformed data")
         bs = native.Bootstrap(rank, world_size, bytes(uids[0]), bind_host, advertise_host, timeout_ms)
         try:
             blobs = exchange("endpoint", bs.endpoint())
-            if len(blobs) != world_size or any(len(b) != native.TBCCL_ENDPOINT_BLOB_SIZE for b in blobs):
-                raise TbcclInvalidArgumentError(native.TBCCL_INVALID_ARGUMENT, "bootstrap", "endpoint exchange returned malformed data")
+            if len(blobs) != world_size or any(len(b) != native.BOLTCCL_ENDPOINT_BLOB_SIZE for b in blobs):
+                raise BoltcclInvalidArgumentError(native.BOLTCCL_INVALID_ARGUMENT, "bootstrap", "endpoint exchange returned malformed data")
             comm = bs.complete(b"".join(bytes(b) for b in blobs))
-        except TbcclError as e:
+        except BoltcclError as e:
             raise e.with_context(rank=rank) from None
         finally:
             bs.close()
@@ -160,7 +160,7 @@ class TbcclPipelineComm:
         return self._size
 
     def _managed_as_host(self, send: bool, recv: bool, array: "mx.array") -> bool:
-        """Policy for describing kDLCUDAManaged storage to TBCCL as host memory. ``cuda`` (the default) never does; ``host`` is a forced override
+        """Policy for describing kDLCUDAManaged storage to BoltCCL as host memory. ``cuda`` (the default) never does; ``host`` is a forced override
         for measurement; ``auto`` needs the array to be CUDA-managed, its device to match a capability signature the latency-attribution audit proved
         (docs/cuda_managed_memory.md), and the payload to be small enough that CPU access to GPU-written pages stays cheap. Anything else,
         including a driver that cannot be queried, keeps the CUDA path."""
@@ -193,7 +193,7 @@ class TbcclPipelineComm:
 
     def _check_open(self) -> None:
         if self._closed:
-            raise TbcclAbortedError(native.TBCCL_ABORTED, "comm", "communicator is closed", rank=self._rank)
+            raise BoltcclAbortedError(native.BOLTCCL_ABORTED, "comm", "communicator is closed", rank=self._rank)
 
     def _track(self, t: Transfer) -> Transfer:
         with self._lock:
@@ -222,7 +222,7 @@ class TbcclPipelineComm:
             except ValueError:
                 pass
             self.stats.async_send_reaped += 1
-            if result != native.TBCCL_SUCCESS and self._deferred_error is None:
+            if result != native.BOLTCCL_SUCCESS and self._deferred_error is None:
                 self._deferred_error = error_for(result, t.op, t.work.error_string()).with_context(rank=self._rank, peer=t.peer)  # pyright: ignore[reportAttributeAccessIssue]
 
     def _raise_deferred(self) -> None:
@@ -235,8 +235,8 @@ class TbcclPipelineComm:
         for t in list(self._async_sends):
             try:
                 done, result = t.work.wait(None)  # pyright: ignore[reportAttributeAccessIssue]
-            except TbcclError as e:
-                self._settle(t, native.TBCCL_TRANSPORT_ERROR)
+            except BoltcclError as e:
+                self._settle(t, native.BOLTCCL_TRANSPORT_ERROR)
                 self._deferred_error = self._deferred_error or e.with_context(rank=self._rank, peer=t.peer)
                 continue
             if done:
@@ -252,7 +252,7 @@ class TbcclPipelineComm:
         self._check_open()
         try:
             work = call()
-        except TbcclError as e:
+        except BoltcclError as e:
             for b in borrows:
                 b.release()
             raise e.with_context(rank=self._rank, peer=peer) from None
@@ -283,24 +283,24 @@ class TbcclPipelineComm:
                     ws.waits_fell_back += 1
             if not done:
                 done, result = t.work.wait(timeout_ms)  # pyright: ignore[reportAttributeAccessIssue]
-        except TbcclError as e:
+        except BoltcclError as e:
             raise e.with_context(rank=self._rank, peer=t.peer) from None
         if not done:
             return False
         t._finish()
         with self._lock:
             self._pending.discard(t)
-        if result != native.TBCCL_SUCCESS:
+        if result != native.BOLTCCL_SUCCESS:
             raise error_for(result, t.op, t.work.error_string()).with_context(rank=self._rank, peer=t.peer)  # pyright: ignore[reportAttributeAccessIssue]
         return True
 
     def wait_all(self, transfers: Sequence[Transfer]) -> None:
         """Wait for every transfer even after a failure (so no borrow outlives its Work), then raise the first error."""
-        first: TbcclError | None = None
+        first: BoltcclError | None = None
         for t in transfers:
             try:
                 self.wait(t)
-            except TbcclError as e:
+            except BoltcclError as e:
                 first = first or e
         if first is not None:
             raise first
@@ -336,7 +336,7 @@ class TbcclPipelineComm:
         try:
             for array, dst in sends:
                 transfers.append(self.send_async(array, dst))
-        except TbcclError:
+        except BoltcclError:
             self.wait_all(transfers)
             raise
         self.wait_all(transfers)
@@ -377,8 +377,8 @@ class TbcclPipelineComm:
             raise
 
     def _reject_collective(self, op: str, exc: BaseException) -> None:
-        """This rank refuses a collective on its own arguments before libtbccl hears of it, so the peers would pair their copy of it with this rank's next
-        operation. Aborting the group makes the refusal terminal on every rank, as libtbccl's own rejection of a collective is. Never raises (the caller
+        """This rank refuses a collective on its own arguments before libboltccl hears of it, so the peers would pair their copy of it with this rank's next
+        operation. Aborting the group makes the refusal terminal on every rank, as libboltccl's own rejection of a collective is. Never raises (the caller
         re-raises the original error); a one-rank group has no peer to desynchronise."""
         if self._size < 2:
             return
@@ -395,26 +395,26 @@ class TbcclPipelineComm:
         try:
             self._abort_for_abandon("receive abandoned: all_gather destination preparation failed")
         except BaseException as e:  # noqa: BLE001 - cleanup must not mask the original failure
-            notes.append(f"exo-tbccl cleanup: abort failed: {e!r}")
+            notes.append(f"exo-boltccl cleanup: abort failed: {e!r}")
         terminal = False
         try:
             terminal, _ = t.work.wait(_ABANDON_DRAIN_MS)  # pyright: ignore[reportAttributeAccessIssue]
-        except TbcclError:
+        except BoltcclError:
             terminal = True  # a terminal Work that carries the (expected) aborted result
         except BaseException as e:  # noqa: BLE001
-            notes.append(f"exo-tbccl cleanup: drain failed: {e!r}")
+            notes.append(f"exo-boltccl cleanup: drain failed: {e!r}")
         if terminal:
             t._finish()
             with self._lock:
                 self._pending.discard(t)
         else:
-            notes.append("exo-tbccl cleanup: the receive was not terminal within the bound; its buffer stays owned until close()")
+            notes.append("exo-boltccl cleanup: the receive was not terminal within the bound; its buffer stays owned until close()")
         if slot is not None:
             self.pool.discard(slot)  # never reused: the receive may have written it
         return notes
 
     def _prepare_gather_dest(self) -> None:
-        """EXO_TBCCL_PREALLOC_GATHER: with the receive already posted, build the next all_gather destination now. The caller was going to block on its input anyway,
+        """EXO_BOLTCCL_PREALLOC_GATHER: with the receive already posted, build the next all_gather destination now. The caller was going to block on its input anyway,
         so the allocation and its evaluation leave the critical path; the array is the same fresh zeroed one all_gather would have made."""
         if self._prealloc and self._gather_key is not None and self._next_dest is None:
             shape, dtype = self._gather_key
@@ -445,12 +445,12 @@ class TbcclPipelineComm:
         as_host = self._managed_as_host(True, True, array)
         try:
             sb = borrow(array, self.stats, managed_as_host=as_host, view_on_cpu=self._view_cpu)
-        except TbcclError as e:
+        except BoltcclError as e:
             self._reject_collective("all_gather", e)
             raise
         try:
             rb = borrow(dest, self.stats, writable=True, managed_as_host=as_host, view_on_cpu=self._view_cpu)
-        except TbcclError as e:
+        except BoltcclError as e:
             sb.release()
             self._reject_collective("all_gather", e)
             raise
@@ -479,9 +479,9 @@ class TbcclPipelineComm:
         self._reap()
         send = (ctypes.c_uint8 * 1)(1 if value else 0)
         recv = (ctypes.c_uint8 * self._size)()
-        sb = Borrow(send, None, None, ctypes.addressof(send), 1, native.TBCCL_MEMORY_HOST, -1, "host")
-        rb = Borrow(recv, None, None, ctypes.addressof(recv), self._size, native.TBCCL_MEMORY_HOST, -1, "host")
-        t = self._submit("any_true", None, [sb, rb], lambda: self._comm.all_gather(sb.ptr, 1, rb.ptr, self._size, native.TBCCL_MEMORY_HOST, -1))  # pyright: ignore[reportAttributeAccessIssue]
+        sb = Borrow(send, None, None, ctypes.addressof(send), 1, native.BOLTCCL_MEMORY_HOST, -1, "host")
+        rb = Borrow(recv, None, None, ctypes.addressof(recv), self._size, native.BOLTCCL_MEMORY_HOST, -1, "host")
+        t = self._submit("any_true", None, [sb, rb], lambda: self._comm.all_gather(sb.ptr, 1, rb.ptr, self._size, native.BOLTCCL_MEMORY_HOST, -1))  # pyright: ignore[reportAttributeAccessIssue]
         self.wait(t)
         self._drain_async_sends()
         return any(recv)
@@ -520,12 +520,12 @@ class TbcclPipelineComm:
         if pending:
             try:
                 self._comm.abort("closing")  # pyright: ignore[reportAttributeAccessIssue]
-            except TbcclError:
+            except BoltcclError:
                 pass
         for t in pending:
             try:
                 t.work.wait()  # pyright: ignore[reportAttributeAccessIssue]
-            except TbcclError:
+            except BoltcclError:
                 pass
             t._finish()
         self._async_sends.clear()
@@ -540,14 +540,14 @@ class TbcclPipelineComm:
                 continue
             try:
                 done, _ = t.work.test()  # pyright: ignore[reportAttributeAccessIssue]
-            except TbcclError:
+            except BoltcclError:
                 continue
             if done:
                 t._finish()
                 with self._lock:
                     self._pending.discard(t)
 
-    def __enter__(self) -> "TbcclPipelineComm":
+    def __enter__(self) -> "BoltcclPipelineComm":
         return self
 
     def __exit__(self, *exc: object) -> None:

@@ -1,4 +1,4 @@
-"""The exo-tbccl benchmark provider (offline): the description, validation, absence reporting and the independence of this provider from the other adapter packages.
+"""The exo-boltccl benchmark provider (offline): the description, validation, absence reporting and the independence of this provider from the other adapter packages.
 
 No framework needs to be installed: the provider looks packages up by metadata and these tests substitute the lookups."""
 import ast
@@ -13,8 +13,8 @@ PROVIDER_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROVIDER_DIR))
 import provider  # noqa: E402
 
-OTHER_ADAPTERS = ['vllm_tbccl', 'torch_tbccl', 'vllm']
-FRAMEWORKS = ("torch", "vllm", "exo", "mlx", "torch_tbccl", "vllm_tbccl", "exo_tbccl")
+OTHER_ADAPTERS = ['vllm_boltccl', 'torch_boltccl', 'vllm']
+FRAMEWORKS = ("torch", "vllm", "exo", "mlx", "torch_boltccl", "vllm_boltccl", "exo_boltccl")
 REQUIRED = ("provider_id", "provider_protocol_version", "provider_version", "supported_workloads", "supported_platforms", "supported_memory_kinds", "supported_device_pairings",
             "required_framework_versions", "required_runtime_capabilities", "optional_dependencies", "required_model_configuration", "benchmark_configuration_schema",
             "supported_result_schema_versions", "entry_points", "availability")
@@ -31,8 +31,8 @@ class Describe(unittest.TestCase):
         d = json.loads(out.stdout)
         for key in REQUIRED:
             self.assertIn(key, d)
-        self.assertEqual((d["provider_id"], d["provider_protocol_version"]), ("exo-tbccl", 1))
-        self.assertEqual(d["supported_result_schema_versions"], ["tbccl-bench-result/1"])
+        self.assertEqual((d["provider_id"], d["provider_protocol_version"]), ("exo-boltccl", 1))
+        self.assertEqual(d["supported_result_schema_versions"], ["boltccl-bench-result/1"])
         self.assertIn(d["availability"]["status"], ("available", "environment_missing", "unsupported"))
 
     def test_describe_imports_no_framework(self):
@@ -97,10 +97,10 @@ class Validate(unittest.TestCase):
         self.assertEqual(run("bogus").returncode, 2)
 
     def test_an_activity_policy_is_never_implied(self):
-        self.assertTrue(provider.validate({"workload": "transport_ab", "backend": "MlxTbccl", "activity_policy": "step"}))  # needs the explicit experimental tier
-        self.assertEqual(provider.validate({"workload": "transport_ab", "backend": "MlxTbccl", "activity_policy": "step", "tier": "fastpath"}), [])
+        self.assertTrue(provider.validate({"workload": "transport_ab", "backend": "MlxBoltccl", "activity_policy": "step"}))  # needs the explicit experimental tier
+        self.assertEqual(provider.validate({"workload": "transport_ab", "backend": "MlxBoltccl", "activity_policy": "step", "tier": "fastpath"}), [])
         self.assertTrue(provider.validate({"workload": "transport_ab", "backend": "MlxRing", "activity_policy": "step", "tier": "fastpath"}))
-        self.assertEqual(provider.validate({"workload": "transport_ab", "backend": "MlxTbccl"}), [])
+        self.assertEqual(provider.validate({"workload": "transport_ab", "backend": "MlxBoltccl"}), [])
         self.assertTrue(provider.validate({"workload": "transport_ab", "tier": "turbo"}))
 
 

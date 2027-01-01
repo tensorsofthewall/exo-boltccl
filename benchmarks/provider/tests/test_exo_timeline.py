@@ -1,4 +1,4 @@
-"""The optional decode timeline (trace_hook/step_timeline.py + timeline_report.py), offline: stand-in exo and exo_tbccl packages, no GPU, no second machine, no model.
+"""The optional decode timeline (trace_hook/step_timeline.py + timeline_report.py), offline: stand-in exo and exo_boltccl packages, no GPU, no second machine, no model.
 
 Covers opt-in activation, default-off, event order and exact durations, missing/malformed/incomplete events, rank attribution, deterministic output, several lifecycles, cancelled and
 killed processes, the event cap, and a record-then-report round trip through the real hook."""
@@ -50,7 +50,7 @@ class _Stats:
     direct_bytes = 0
 class _Cfg: wait_spin_ms = 0.0
 def borrow(a, *x, **k): return a
-class TbcclPipelineComm:
+class BoltcclPipelineComm:
     def __init__(self, rank=1):
         self._rank, self.stats, self.config = rank, _Stats(), _Cfg()
     def activity_stats(self): return {"activity_windows": 0}
@@ -81,11 +81,11 @@ for _ in range(%d):
 %s
 print("done")
 '''
-TBCCL_BODY = "import exo_tbccl.group as g\ncomm = g.TbcclPipelineComm(1)"
+BOLTCCL_BODY = "import exo_boltccl.group as g\ncomm = g.BoltcclPipelineComm(1)"
 RING_BODY = "comm = pc.MlxPipelineComm()"
 
 
-def write_trace(directory, events, pid=100, final=True, host="hostA", rank=0, world=2, backend="tbccl", **meta_extra):
+def write_trace(directory, events, pid=100, final=True, host="hostA", rank=0, world=2, backend="boltccl", **meta_extra):
     """A trace written the way the recorder writes it, from [(t_ns, name)] and optional extra raw words."""
     os.makedirs(directory, exist_ok=True)
     words = []
@@ -97,7 +97,7 @@ def write_trace(directory, events, pid=100, final=True, host="hostA", rank=0, wo
         array.array("q", words).tofile(f)
     meta = {"schema": step_timeline.SCHEMA, "pid": pid, "host": host, "platform": "test", "python": "3", "backend": backend, "rank": rank, "world_size": world, "events": step_timeline.EVENTS,
             "shift": step_timeline.SHIFT, "events_written": len(words), "max_events": 8_000_000, "truncated": False, "write_errors": 0, "final": final,
-            "tracing": {"TBCCL_TRACE_TIMELINE": "1"}, "software": {"exo_tbccl": "0.0"}, "comms": []}
+            "tracing": {"BOLTCCL_TRACE_TIMELINE": "1"}, "software": {"exo_boltccl": "0.0"}, "comms": []}
     meta.update(meta_extra)
     with open(os.path.join(directory, f"timeline-{pid}.json"), "w") as f:
         json.dump(meta, f)
@@ -148,35 +148,35 @@ class Hook(unittest.TestCase):
         self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
         for rel, text in {"exo/__init__.py": "", "exo/worker/__init__.py": "", "exo/worker/engines/__init__.py": "", "exo/worker/engines/mlx/__init__.py": "",
                           "exo/worker/engines/mlx/auto_parallel.py": AUTO_PARALLEL, "exo/worker/engines/mlx/pipeline_comm.py": PIPELINE_COMM,
-                          "exo_tbccl/__init__.py": "", "exo_tbccl/group.py": GROUP}.items():
+                          "exo_boltccl/__init__.py": "", "exo_boltccl/group.py": GROUP}.items():
             path = self.tmp / "pkgs" / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
 
     def run_script(self, body, timeline=True, steps=4, tail="", extra_env=None, trace_dir=True):
-        env = {k: v for k, v in os.environ.items() if not k.startswith("TBCCL_") and k != "PYTHONPATH"}
+        env = {k: v for k, v in os.environ.items() if not k.startswith("BOLTCCL_") and k != "PYTHONPATH"}
         env["PYTHONPATH"] = os.pathsep.join([HOOK, str(self.tmp / "pkgs")])
         if trace_dir:
-            env["TBCCL_B6_TRACE_DIR"] = str(self.tmp / "trace")
+            env["BOLTCCL_B6_TRACE_DIR"] = str(self.tmp / "trace")
         if timeline:
-            env["TBCCL_TRACE_TIMELINE"] = "1"
+            env["BOLTCCL_TRACE_TIMELINE"] = "1"
         env.update(extra_env or {})
         return subprocess.run([sys.executable, "-c", SCRIPT % (body, steps, tail)], env=env, cwd=str(self.tmp), capture_output=True, text=True, timeout=60)
 
     def test_nothing_is_recorded_unless_both_variables_are_set(self):
         for kwargs in ({"timeline": False}, {"trace_dir": False}):
-            out = self.run_script(TBCCL_BODY, **kwargs)
+            out = self.run_script(BOLTCCL_BODY, **kwargs)
             self.assertEqual((out.returncode, out.stdout.strip()), (0, "done"), out.stderr)
             self.assertEqual(list((self.tmp / "trace").glob("timeline-*")) if (self.tmp / "trace").exists() else [], [])
 
-    def test_a_recorded_tbccl_process_is_final_and_carries_its_provenance(self):
-        out = self.run_script(TBCCL_BODY)
+    def test_a_recorded_boltccl_process_is_final_and_carries_its_provenance(self):
+        out = self.run_script(BOLTCCL_BODY)
         self.assertEqual((out.returncode, out.stdout.strip()), (0, "done"), out.stderr)
         (meta, events, problems), = list(timeline_report.load(str(self.tmp / "trace")))
-        self.assertEqual((meta["backend"], meta["final"], meta["truncated"], meta["write_errors"], problems), ("tbccl", True, False, 0, []))
+        self.assertEqual((meta["backend"], meta["final"], meta["truncated"], meta["write_errors"], problems), ("boltccl", True, False, 0, []))
         self.assertEqual((meta["rank"], meta["world_size"], meta["schema"]), (1, 3, step_timeline.SCHEMA))
-        self.assertEqual(meta["tracing"]["TBCCL_TRACE_TIMELINE"], "1")
-        self.assertIn("exo_tbccl", meta["software"])
+        self.assertEqual(meta["tracing"]["BOLTCCL_TRACE_TIMELINE"], "1")
+        self.assertIn("exo_boltccl", meta["software"])
         rows, acct = timeline_report.process_summary(meta, events)
         self.assertEqual((len(rows), acct["malformed_passes"], acct["unfinished_passes"]), (4, 0, 0))
         row = rows[2]
@@ -187,7 +187,7 @@ class Hook(unittest.TestCase):
         self.assertEqual(row["other"], row["period"] - row["post"] - parts)
         self.assertIn("cpu_us", rows[2])
 
-    def test_ring_uses_the_same_events_without_tbccl_internals(self):
+    def test_ring_uses_the_same_events_without_boltccl_internals(self):
         out = self.run_script(RING_BODY)
         self.assertEqual((out.returncode, out.stdout.strip()), (0, "done"), out.stderr)
         (meta, events, _), = list(timeline_report.load(str(self.tmp / "trace")))
@@ -197,7 +197,7 @@ class Hook(unittest.TestCase):
         self.assertNotIn("wait", rows[2])
 
     def test_the_event_cap_bounds_the_output_and_marks_the_process_partial(self):
-        out = self.run_script(TBCCL_BODY, steps=200, extra_env={"TBCCL_TRACE_TIMELINE_MAX_EVENTS": "300", "STEP_SLEEP": "0.01"}, tail="time.sleep(0.6)")
+        out = self.run_script(BOLTCCL_BODY, steps=200, extra_env={"BOLTCCL_TRACE_TIMELINE_MAX_EVENTS": "300", "STEP_SLEEP": "0.01"}, tail="time.sleep(0.6)")
         self.assertEqual((out.returncode, out.stdout.strip()), (0, "done"), out.stderr)
         report = timeline_report.build_report([str(self.tmp / "trace")])
         (proc,) = report["processes"]
@@ -207,7 +207,7 @@ class Hook(unittest.TestCase):
         self.assertTrue(any("event cap" in r for r in proc["reasons"]), proc["reasons"])
 
     def test_report_round_trip_through_the_cli(self):
-        self.assertEqual(self.run_script(TBCCL_BODY).returncode, 0)
+        self.assertEqual(self.run_script(BOLTCCL_BODY).returncode, 0)
         j, m = self.tmp / "r.json", self.tmp / "r.md"
         for _ in range(2):
             out = subprocess.run([sys.executable, str(Path(HOOK).parent / "timeline_report.py"), str(self.tmp / "trace"), "--json", str(j), "--markdown", str(m), "--require-complete"],

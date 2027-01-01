@@ -1,6 +1,6 @@
 # Installing exo-boltccl
 
-exo-boltccl is installed into **exo's** virtual environment. exo works without it: selecting the `MlxTbccl` instance type without the package is a clear placement error, and `exo_tbccl.is_available()` explains why. The wheel contains libtbccl (statically linked); you do not install tbccl separately.
+exo-boltccl is installed into **exo's** virtual environment. exo works without it: selecting the `MlxBoltccl` instance type without the package is a clear placement error, and `exo_boltccl.is_available()` explains why. The wheel contains libboltccl (statically linked); you do not install boltccl separately.
 
 ## Which integration do I have, and which do I want?
 
@@ -12,7 +12,7 @@ git -C <exo-fork checkout> describe --tags --exact-match      # prints tbccl-int
 
 | Tag | How exo-boltccl gets in | exo-boltccl version | Bundled BoltCCL | Choose it when |
 |---|---|---|---|---|
-| `tbccl-integration-v3` | the `tbccl` optional extra of `uv sync` (see [Default](#default-the-optional-extra-of-tbccl-integration-v3)) | **0.3.0** | 0.6.0 | you are starting now: this is the supported path |
+| `tbccl-integration-v3` | the `boltccl` optional extra of `uv sync` (see [Default](#default-the-optional-extra-of-tbccl-integration-v3)) | **0.3.0** | 0.6.0 | you are starting now: this is the supported path |
 | `tbccl-integration-v2` | the same optional extra (see [Default](#default-the-optional-extra-of-tbccl-integration-v3)) | **0.3.0** | 0.6.0 | you already run it; its `uv.lock` pins certifi 2026.1.4, so prefer v3 (same integration code) or upgrade certifi in that environment |
 | `tbccl-integration-v1` | a manually installed wheel (see [Legacy](#legacy-tbccl-integration-v1-and-a-manual-wheel)) | **0.6.0** | 0.8.0 | you already run the earlier integration |
 
@@ -27,7 +27,7 @@ These versions are intentional: the tag is immutable, so the extra keeps resolvi
 | MLX | 0.32.x (`mlx-cuda13` extra on Linux with CUDA 13, `mlx` on macOS), from exo's own environment; validated with 0.32.0 (Linux CUDA) and the 0.32.4 development build `0e3ff3643` that upstream exo pins on macOS |
 | Tools | uv 0.13.4 or later, pip 26.2.2 or later and certifi 2026.10.19 or later (the October 2026 emSign CA removal; see the [security policy](https://boltccl.tensorsofthewall.com/en/latest/project/security-policy.html)). The wheel contains no CA bundle |
 | Platforms | Linux x86-64 (CUDA, CPU) and macOS arm64 (Metal, CPU); wheels `manylinux_2_24`/`2_28` and `macosx_14_0_arm64` |
-| BoltCCL | bundled: C ABI 1, wire protocol 4. The 0.6.0 wheel bundles BoltCCL 0.8.0; the 0.3.0 wheel that the `tbccl` extra installs bundles BoltCCL 0.6.0 |
+| BoltCCL | bundled: C ABI 1, wire protocol 4. The 0.6.0 wheel bundles BoltCCL 0.8.0; the 0.3.0 wheel that the `boltccl` extra installs bundles BoltCCL 0.6.0 |
 
 ## Install
 
@@ -35,31 +35,31 @@ exo-boltccl goes into the environment of an exo that carries the integration. Th
 
 ### Default: the optional extra of `tbccl-integration-v3`
 
-The immutable tag `tbccl-integration-v3` of [exo-fork](https://github.com/tensorsofthewall/exo-fork) declares `exo-boltccl` as an optional dependency (`tbccl` extra), resolved to the published 0.3.0 release wheel (bundling BoltCCL 0.6.0) on purpose, because the tag is immutable (the current 0.4.0 and later add opt-in Metal options and bundles a newer BoltCCL; see the table above for installing it by hand), on Linux x86-64 and macOS arm64 (and doing nothing elsewhere), with the lock recording both wheels and their hashes. The wheel bundles the native BoltCCL runtime: nothing else is installed or built, and exo works without the extra. The tag's own README predates this installation method; follow these commands:
+The immutable tag `tbccl-integration-v3` of [exo-fork](https://github.com/tensorsofthewall/exo-fork) declares `exo-boltccl` as an optional dependency (`boltccl` extra), resolved to the published 0.3.0 release wheel (bundling BoltCCL 0.6.0) on purpose, because the tag is immutable (the current 0.4.0 and later add opt-in Metal options and bundles a newer BoltCCL; see the table above for installing it by hand), on Linux x86-64 and macOS arm64 (and doing nothing elsewhere), with the lock recording both wheels and their hashes. The wheel bundles the native BoltCCL runtime: nothing else is installed or built, and exo works without the extra. The tag's own README predates this installation method; follow these commands:
 
 ```sh
 git clone --depth 1 --branch tbccl-integration-v3 https://github.com/tensorsofthewall/exo-fork.git
 cd exo-fork && (cd dashboard && npm install && npm run build)
-uv sync --no-dev --locked --extra mlx-cuda13 --extra tbccl     # Linux x86-64, CUDA 13
-uv sync --no-dev --locked --extra mlx --extra tbccl            # macOS arm64, Metal
-uv run --no-sync python -c "import exo_tbccl; print(exo_tbccl.is_available())"
+uv sync --no-dev --locked --extra mlx-cuda13 --extra boltccl     # Linux x86-64, CUDA 13
+uv sync --no-dev --locked --extra mlx --extra boltccl            # macOS arm64, Metal
+uv run --no-sync python -c "import exo_boltccl; print(exo_boltccl.is_available())"
 ```
 
-Run it on **every** node. It installs exactly one extra package (`exo-boltccl 0.3.0`) compared with the same sync without `--extra tbccl`, keeps it across a repeated sync, and leaves the MLX and PyTorch pins unchanged. On macOS the first sync builds MLX from its pinned git revision (Xcode and the Metal toolchain are needed, and it takes several minutes); a later sync may reinstall that date-stamped MLX build, which is existing behaviour and leaves `exo-boltccl` installed. On any other platform (for example Linux aarch64 or Intel macOS) no adapter wheel exists, the extra installs nothing, and the diagnostic is `exo_tbccl is not installed (No module named 'exo_tbccl')`; selecting `MlxTbccl` fails placement with `MlxTbccl requires the optional exo-boltccl package: <that reason>`. This configuration was qualified on a Mac Metal host and a Linux CUDA host over Thunderbolt 4 with `Qwen3-0.6B-8bit` (one short generation); see [validated configurations](../project/validated-configurations.md).
+Run it on **every** node. It installs exactly one extra package (`exo-boltccl 0.3.0`) compared with the same sync without `--extra boltccl`, keeps it across a repeated sync, and leaves the MLX and PyTorch pins unchanged. On macOS the first sync builds MLX from its pinned git revision (Xcode and the Metal toolchain are needed, and it takes several minutes); a later sync may reinstall that date-stamped MLX build, which is existing behaviour and leaves `exo-boltccl` installed. On any other platform (for example Linux aarch64 or Intel macOS) no adapter wheel exists, the extra installs nothing, and the diagnostic is `exo_boltccl is not installed (No module named 'exo_boltccl')`; selecting `MlxBoltccl` fails placement with `MlxBoltccl requires the optional exo-boltccl package: <that reason>`. This configuration was qualified on a Mac Metal host and a Linux CUDA host over Thunderbolt 4 with `Qwen3-0.6B-8bit` (one short generation); see [validated configurations](../project/validated-configurations.md).
 
-**Upgrading to exo-boltccl 0.6.0 after that install.** The `tbccl` extra installs the **old distribution name** (`exo-tbccl` 0.3.0), and the tag cannot change. The 0.6.0 wheel is a different distribution that installs the same `exo_tbccl` package, so remove the old one first (importing with both installed stops with an error that says so), and do not run `uv sync` afterwards without `--no-sync` or it installs the old wheel again:
+**Upgrading to exo-boltccl 0.6.0 after that install.** The `boltccl` extra installs the **old distribution name** (`exo-boltccl` 0.3.0), and the tag cannot change. The 0.6.0 wheel is a different distribution that installs the same `exo_boltccl` package, so remove the old one first (importing with both installed stops with an error that says so), and do not run `uv sync` afterwards without `--no-sync` or it installs the old wheel again:
 
 ```sh
-uv pip uninstall --python .venv/bin/python exo-tbccl
+uv pip uninstall --python .venv/bin/python exo-boltccl
 # Linux x86-64:
 uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsofthewall/exo-boltccl/releases/download/v0.6.0/exo_boltccl-0.6.0-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl
 # macOS arm64: use exo_boltccl-0.6.0-cp313-cp313-macosx_14_0_arm64.whl from the same release
-uv run --no-sync python -c "import exo_tbccl; print(exo_tbccl.__version__, exo_tbccl.core_info())"    # 0.6.0 and the selected core
+uv run --no-sync python -c "import exo_boltccl; print(exo_boltccl.__version__, exo_boltccl.core_info())"    # 0.6.0 and the selected core
 ```
 
 ### Legacy: `tbccl-integration-v1` and a manual wheel
 
-The earlier immutable tag `tbccl-integration-v1` has no extra. The 0.6.0 wheels are attached to the GitHub release [`v0.6.0`](https://github.com/tensorsofthewall/exo-boltccl/releases/tag/v0.6.0). They are not published on PyPI or TestPyPI. The wheel does **not** need an editable install, and nobody has to build libtbccl or the adapter from source to use it. Use exo's own uv environment (`.venv` in the checkout), named explicitly in each command:
+The earlier immutable tag `tbccl-integration-v1` has no extra. The 0.6.0 wheels are attached to the GitHub release [`v0.6.0`](https://github.com/tensorsofthewall/exo-boltccl/releases/tag/v0.6.0). They are not published on PyPI or TestPyPI. The wheel does **not** need an editable install, and nobody has to build libboltccl or the adapter from source to use it. Use exo's own uv environment (`.venv` in the checkout), named explicitly in each command:
 
 ```sh
 git clone --branch tbccl-integration-v1 --depth 1 https://github.com/tensorsofthewall/exo-fork.git
@@ -77,8 +77,8 @@ Install it on **every** node, with the same version. `--no-deps` keeps the insta
 ## Check
 
 ```python
-import exo_tbccl
-print(exo_tbccl.__version__, exo_tbccl.is_available())    # 0.6.0 (True, '') for the 0.6.0 wheel installed by hand (legacy path); 0.3.0 (True, '') with the tbccl extra, which is expected
+import exo_boltccl
+print(exo_boltccl.__version__, exo_boltccl.is_available())    # 0.6.0 (True, '') for the 0.6.0 wheel installed by hand (legacy path); 0.3.0 (True, '') with the boltccl extra, which is expected
 ```
 
 `is_available()` returns `(True, "")` when the native binding loads and the bundled BoltCCL C ABI matches; otherwise `(False, reason)`. Run it with exo's Python (`.venv/bin/python`), on every node.
@@ -88,7 +88,7 @@ print(exo_tbccl.__version__, exo_tbccl.is_available())    # 0.6.0 (True, '') for
 For developers only: needed without a matching wheel or to change the code, and not part of installing the wheel. Build against an installed BoltCCL prefix (a [release archive](https://boltccl.tensorsofthewall.com/en/latest/getting-started/install.html) works), 0.6.0 or newer:
 
 ```sh
-TBCCL_ROOT=<tbccl prefix> uv pip install --python .venv/bin/python -e .
+BOLTCCL_ROOT=<boltccl prefix> uv pip install --python .venv/bin/python -e .
 ```
 
 A C compiler builds the small native extension (scikit-build-core). Rebuild after editing `src/native/`.

@@ -1,5 +1,5 @@
 """The latency-attribution work prefetch experiment: cost of CPU-writing an MLX CUDA array and consuming it on the GPU at once, with and without an explicit blocking
-managed-memory prefetch toward the GPU in between. Single process, no TBCCL. Throwaway measurement tool; the package does not use prefetch.
+managed-memory prefetch toward the GPU in between. Single process, no BoltCCL. Throwaway measurement tool; the package does not use prefetch.
 
     python benchmarks/prefetch_experiment.py
 """
@@ -32,7 +32,7 @@ def prefetch(ptr, n, to_device):
 
 
 def trial(nbytes, mode, iters=200):
-    from exo_tbccl._loader import native
+    from exo_boltccl._loader import native
 
     n = nbytes // 4
     out = []

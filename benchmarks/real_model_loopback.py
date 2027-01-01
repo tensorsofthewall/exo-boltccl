@@ -1,6 +1,6 @@
-"""Real-model (local Qwen3-0.6B-8bit, never downloaded) pipeline over loopback TbcclPipelineComm through exo's pipeline_auto_parallel.
+"""Real-model (local Qwen3-0.6B-8bit, never downloaded) pipeline over loopback BoltcclPipelineComm through exo's pipeline_auto_parallel.
 
-    python benchmarks/real_model_loopback.py --split 21 --prompt medium [--tokens 48]   (run with exo's venv; mode via EXO_TBCCL_* env)
+    python benchmarks/real_model_loopback.py --split 21 --prompt medium [--tokens 48]   (run with exo's venv; mode via EXO_BOLTCCL_* env)
 
 Greedy decode on one rank unsharded gives the reference tokens; the two ranks then run the pipelined model (prefill with queued sends, decode with
 the final all_gather) and must produce identical token ids. Also prints a digest of each rank's KV cache so modes can be compared bit for bit
@@ -17,7 +17,7 @@ import time
 sys.path.insert(0, __file__.rsplit("/benchmarks", 1)[0])
 from tests.harness import run_world  # noqa: E402
 
-MODEL = os.environ.get("EXO_TBCCL_BENCH_MODEL", os.path.expanduser("~/models/Qwen3-0.6B-8bit"))
+MODEL = os.environ.get("EXO_BOLTCCL_BENCH_MODEL", os.path.expanduser("~/models/Qwen3-0.6B-8bit"))
 TEXT = (
     "The history of distributed computing spans decades of work on how separate machines can cooperate. "
     "Early systems exchanged messages over slow serial lines; later ones built shared file systems, remote procedure calls, and eventually "
@@ -25,7 +25,7 @@ TEXT = (
 )
 
 
-def worker(rank, world, ex, env, split, prompt_kind, ntok, chunk, reps_override=0, host="127.0.0.1", backend="tbccl", clock=None):
+def worker(rank, world, ex, env, split, prompt_kind, ntok, chunk, reps_override=0, host="127.0.0.1", backend="boltccl", clock=None):
     os.environ.update(env)
     import mlx.core as mx
     from mlx_lm import load
@@ -42,7 +42,7 @@ def worker(rank, world, ex, env, split, prompt_kind, ntok, chunk, reps_override=
         set_pipeline_prefill,
         set_pipeline_queue_sends,
     )
-    from exo_tbccl.group import TbcclPipelineComm
+    from exo_boltccl.group import BoltcclPipelineComm
 
     mx.set_cache_limit(128 << 20)  # two ranks and a reference share one small GPU
     model, tok = load(MODEL)
@@ -77,22 +77,22 @@ def worker(rank, world, ex, env, split, prompt_kind, ntok, chunk, reps_override=
 
         comm = NullPipelineComm.create(rank, world, ex)
     else:
-        comm = TbcclPipelineComm.create(rank, world, ex, bind_host=host, advertise_host=host, timeout_ms=1800000)
-    if os.environ.get("EXO_TBCCL_BENCH_QOS"):  # test-only: scope a macOS QoS class to THIS (main) thread: 0x21 user-interactive, 0x19 user-initiated, 0x15 default, 0x11 utility
+        comm = BoltcclPipelineComm.create(rank, world, ex, bind_host=host, advertise_host=host, timeout_ms=1800000)
+    if os.environ.get("EXO_BOLTCCL_BENCH_QOS"):  # test-only: scope a macOS QoS class to THIS (main) thread: 0x21 user-interactive, 0x19 user-initiated, 0x15 default, 0x11 utility
         import ctypes
 
-        ctypes.CDLL("/usr/lib/libSystem.B.dylib").pthread_set_qos_class_self_np(int(os.environ["EXO_TBCCL_BENCH_QOS"], 0), 0)
-    sync_prefix = os.environ.get("EXO_TBCCL_BENCH_SYNC_RECORD")  # Record every eval / communication call with a semantic label (path prefix); measurement only
+        ctypes.CDLL("/usr/lib/libSystem.B.dylib").pthread_set_qos_class_self_np(int(os.environ["EXO_BOLTCCL_BENCH_QOS"], 0), 0)
+    sync_prefix = os.environ.get("EXO_BOLTCCL_BENCH_SYNC_RECORD")  # Record every eval / communication call with a semantic label (path prefix); measurement only
     sync_rec = None
     if sync_prefix:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         from sync_recorder import SyncRecorder
 
         sync_rec = SyncRecorder(rank, backend)
-        if os.environ.get("EXO_TBCCL_BENCH_ACTIVITY"):  # test-only CPU-activity control (benchmarks/activity_thread.py)
+        if os.environ.get("EXO_BOLTCCL_BENCH_ACTIVITY"):  # test-only CPU-activity control (benchmarks/activity_thread.py)
             from activity_thread import Activity
 
-            sync_rec.activity = Activity(os.environ["EXO_TBCCL_BENCH_ACTIVITY"])
+            sync_rec.activity = Activity(os.environ["EXO_BOLTCCL_BENCH_ACTIVITY"])
         comm = sync_rec.install(comm)
     clock_sync = None
     if clock:  # cross-host clock alignment on its own socket (benchmarks/clock_sync.py), before the traced region
@@ -101,7 +101,7 @@ def worker(rank, world, ex, env, split, prompt_kind, ntok, chunk, reps_override=
 
         clock_sync = ClockSync(rank, clock["host"], clock["peer"], clock["port"], clock.get("n", 200))
         clock_sync.measure("pre")
-    cadence = os.environ.get("EXO_TBCCL_BENCH_CADENCE")  # Record the communication cadence (path prefix); measurement only
+    cadence = os.environ.get("EXO_BOLTCCL_BENCH_CADENCE")  # Record the communication cadence (path prefix); measurement only
     if cadence:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         from cadence_recorder import CadenceRecorder
@@ -122,7 +122,7 @@ def worker(rank, world, ex, env, split, prompt_kind, ntok, chunk, reps_override=
         except StopIteration as stop:
             model = stop.value
         cache = make_prompt_cache(model)
-        if sync_rec and os.environ.get("EXO_TBCCL_BENCH_LAYERS"):  # per-layer host (graph-build) timing
+        if sync_rec and os.environ.get("EXO_BOLTCCL_BENCH_LAYERS"):  # per-layer host (graph-build) timing
             sync_rec.instrument_model(model)
 
         def prefix_digest(n):
@@ -139,7 +139,7 @@ def worker(rank, world, ex, env, split, prompt_kind, ntok, chunk, reps_override=
         set_pipeline_prefill(model, True)
         set_pipeline_queue_sends(model, True)
         body = p[:-1]
-        die = os.environ.get("EXO_TBCCL_BENCH_DIE_AT", "")  # "<rank>:prefill:<chunk index>" or "<rank>:decode:<step>" (failure-injection test)
+        die = os.environ.get("EXO_BOLTCCL_BENCH_DIE_AT", "")  # "<rank>:prefill:<chunk index>" or "<rank>:decode:<step>" (failure-injection test)
         for i in range(0, body.size, chunk):
             if die == f"{rank}:prefill:{i // chunk}":
                 os._exit(0)
@@ -191,7 +191,7 @@ def worker(rank, world, ex, env, split, prompt_kind, ntok, chunk, reps_override=
             if sync_rec.activity is not None:
                 sync_rec.activity.close()
             stats = getattr(getattr(comm, "_comm", comm), "activity_stats", None) or getattr(comm, "activity_stats", None)
-            sync_rec.runtime_activity = stats() if stats else None  # The runtime policy's own counters (TbcclPipelineComm only)
+            sync_rec.runtime_activity = stats() if stats else None  # The runtime policy's own counters (BoltcclPipelineComm only)
             sync_rec.dump(f"{sync_prefix}.rank{rank}.json")
             sync_rec.uninstall()
         if backend in ("ring", "null"):

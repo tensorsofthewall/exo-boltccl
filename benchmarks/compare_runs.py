@@ -1,9 +1,9 @@
-"""Ring vs TBCCL critical-path difference table for one orientation, from physical (or loopback) traces.
+"""Ring vs BoltCCL critical-path difference table for one orientation, from physical (or loopback) traces.
 
-    python benchmarks/compare_runs.py --ring r0a.json r1a.json [r0b.json r1b.json ...] --tbccl t0a.json t1a.json [...] [--host0 Linux --host1 Mac]
+    python benchmarks/compare_runs.py --ring r0a.json r1a.json [r0b.json r1b.json ...] --boltccl t0a.json t1a.json [...] [--host0 Linux --host1 Mac]
 
 Each backend's runs are paired by rank files in order; per component the per-step values of all runs are pooled and the median is reported, and the paired
-(step i of a TBCCL run vs step i of a Ring run, same run index) mean difference and its standard error are computed. Rows are the plan's table plus the
+(step i of a BoltCCL run vs step i of a Ring run, same run index) mean difference and its standard error are computed. Rows are the plan's table plus the
 host that executes the component; the sum of the rows equals the step period exactly (the decomposition telescopes), so the 'explained' fraction of the
 TPOT difference is the sum of the rows that are attributed to a cause, shown in the notes of
 """
@@ -47,16 +47,16 @@ def steps(r0path, r1path, skip=2):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ring", nargs="+", required=True)
-    ap.add_argument("--tbccl", nargs="+", required=True)
+    ap.add_argument("--boltccl", nargs="+", required=True)
     ap.add_argument("--host0", default="rank0")
     ap.add_argument("--host1", default="rank1")
     a = ap.parse_args()
     hosts = {0: a.host0, 1: a.host1, None: "link/both"}
     R = [steps(a.ring[i], a.ring[i + 1]) for i in range(0, len(a.ring), 2)]
-    T = [steps(a.tbccl[i], a.tbccl[i + 1]) for i in range(0, len(a.tbccl), 2)]
+    T = [steps(a.boltccl[i], a.boltccl[i + 1]) for i in range(0, len(a.boltccl), 2)]
     unc = max(al["unc"] for _, al in R + T) / 1000
-    print(f"{len(R)} Ring run(s), {len(T)} TBCCL run(s); clock-offset uncertainty up to +/- {unc:.0f} us; microseconds, medians over pooled steps (p25..p75) and paired mean difference +/- s.e.")
-    print(f"  {'component':68}{'host':>10}{'Ring':>8}{'TBCCL':>8}{'TBCCL-Ring':>12}{'paired diff':>16}")
+    print(f"{len(R)} Ring run(s), {len(T)} BoltCCL run(s); clock-offset uncertainty up to +/- {unc:.0f} us; microseconds, medians over pooled steps (p25..p75) and paired mean difference +/- s.e.")
+    print(f"  {'component':68}{'host':>10}{'Ring':>8}{'BoltCCL':>8}{'BoltCCL-Ring':>12}{'paired diff':>16}")
     tot = None
     for label, comps, h in ROWS:
         get = lambda runs: [sum(c[k] for k in comps) for run, _ in runs for c in run.values()]

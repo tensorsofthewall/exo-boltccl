@@ -1,4 +1,4 @@
-"""Two-host fast-path probe (the latency-attribution work): TbcclPipelineComm between Linux CUDA and Mac Metal over the TB4 link, one rank per host.
+"""Two-host fast-path probe (the latency-attribution work): BoltcclPipelineComm between Linux CUDA and Mac Metal over the TB4 link, one rank per host.
 
     python examples/two_host_fastpath.py --rank R --host <my TB ip> --peer <peer TB ip> [--port 29555] [--modes baseline,managed,recv,async,combined]
                                          [--sizes 2048,8192,16384] [--iters 150] [--out results.json]
@@ -20,8 +20,8 @@ import time
 
 import mlx.core as mx
 
-from exo_tbccl.config import FastPathConfig
-from exo_tbccl.group import TbcclPipelineComm
+from exo_boltccl.config import FastPathConfig
+from exo_boltccl.group import BoltcclPipelineComm
 
 MODES = {
     "baseline": FastPathConfig(),
@@ -152,7 +152,7 @@ def main():
     ex = TcpExchange(a.rank, a.host, a.peer, a.port)
     results = {"device": str(mx.default_device()), "rank": a.rank, "modes": {}}
     for mode in a.modes.split(","):
-        comm = TbcclPipelineComm.create(a.rank, 2, ex, bind_host=a.host, advertise_host=a.host, timeout_ms=60000, config=MODES[mode])
+        comm = BoltcclPipelineComm.create(a.rank, 2, ex, bind_host=a.host, advertise_host=a.host, timeout_ms=60000, config=MODES[mode])
         m = results["modes"][mode] = {}
         try:
             for dtn in a.dtypes.split(","):
