@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the exo fork pin of exo-tbccl. Stable releases pin an immutable tag of the maintained exo fork, never a moving branch.
+"""Check the exo fork pin of exo-boltccl. Stable releases pin an immutable tag of the maintained exo fork, never a moving branch.
 
     check_framework_pin.py                  offline: the pin is well formed (repository, tag, full SHAs)
     check_framework_pin.py --online         additionally: the fork tag exists and resolves to the recorded SHA (release pin integrity);

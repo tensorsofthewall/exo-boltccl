@@ -4,7 +4,7 @@ Technical guidance for contributors and coding agents working in this repository
 
 ## Purpose
 
-`exo-tbccl` is an optional package that lets exo (an MLX-based distributed inference system) run pipeline-parallel text generation across machines, for example Mac Metal and Linux CUDA, with TBCCL moving the activations.
+`exo-boltccl` is an optional package that lets exo (an MLX-based distributed inference system) run pipeline-parallel text generation across machines, for example Mac Metal and Linux CUDA, with BoltCCL moving the activations.
 
 ```
 exo (placement, shards, runners) -> exo PipelineComm -> TbcclPipelineComm (this repo) -> DLPack bridge -> TBCCL C ABI v1 -> libtbccl
@@ -15,21 +15,21 @@ exo (placement, shards, runners) -> exo PipelineComm -> TbcclPipelineComm (this 
 | Path | Role |
 |---|---|
 | `exo_tbccl/` | Python package: `TbcclPipelineComm`, configuration, group handling, DLPack bridge |
-| `src/native/` | C extension over the TBCCL C ABI |
+| `src/native/` | C extension over the BoltCCL C ABI |
 | `tests/`, `examples/`, `benchmarks/` | Process-per-rank tests, probes, benchmarks and measurement tools |
 
 ## Architecture boundaries
 
-- Link only the stable C ABI (`TBCCL::tbccl_c`, an installed TBCCL 0.6.0 or newer). No TBCCL C++ header, source-tree include or private symbol.
+- Link only the stable C ABI (`TBCCL::tbccl_c`, an installed BoltCCL 0.8.0 or newer). No BoltCCL C++ header, source-tree include or private symbol.
 - No PyTorch in the bridge and no MLX C++ internals. Arrays enter through the Python DLPack protocol and the DLPack C structs.
 - exo owns discovery, topology, placement, shard assignment, model loading and scheduling. This package never rediscovers interfaces and never derives rank from node ordering: rank is the pipeline shard's device rank and world size comes from exo.
-- TBCCL core is not changed for exo's convenience. Fix generic TBCCL defects in the TBCCL repository.
+- BoltCCL core is not changed for exo's convenience. Fix generic BoltCCL defects in the BoltCCL repository.
 - Pipeline parallelism and text models only. No tensor parallelism, no image or CFG models.
 
 ## Critical invariants
 
 - Never hide a copy. Any payload-sized copy made by the adapter is counted in `CopyStats` and visible in trace mode (`EXO_TBCCL_TRACE=1`). The zero-copy paths (Metal, CUDA) must report 0.
-- Lifetime: a borrowed MLX array, its view and its DLPack export stay alive until the TBCCL `Work` is terminal. No correctness may depend on `__del__` or interpreter shutdown; `close()` is explicit.
+- Lifetime: a borrowed MLX array, its view and its DLPack export stay alive until the BoltCCL `Work` is terminal. No correctness may depend on `__del__` or interpreter shutdown; `close()` is explicit.
 - Errors come from structured result codes, never from parsing strings; keep rank, peer and operation in the exception.
 - Blocking calls release the GIL.
 - Closing a communicator with work in flight aborts it, and an abort fails a peer that is still completing its last collective. Quiesce all ranks before closing.

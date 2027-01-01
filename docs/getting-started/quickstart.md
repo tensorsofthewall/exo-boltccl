@@ -1,6 +1,6 @@
 # Quickstart
 
-Form a two-node exo cluster, place a model with `MlxTbccl`, and generate. This is the flow validated with the published wheels (a Linux CUDA host and a Mac, joined by Thunderbolt 4). Install exo and exo-tbccl on both hosts first ([installing](install.md)), connect the machines with [Two machines over Thunderbolt](https://tbccl.tensorsofthewall.com/en/latest/getting-started/two-machine-thunderbolt.html), and read [Before you start](../guides/two-host.md): the model must already be on both machines and IPv6 link-local must work on the link.
+Form a two-node exo cluster, place a model with `MlxTbccl`, and generate. This is the flow validated with the published wheels (a Linux CUDA host and a Mac, joined by Thunderbolt 4). Install exo and exo-boltccl on both hosts first ([installing](install.md)), connect the machines with [Two machines over Thunderbolt](https://boltccl.tensorsofthewall.com/en/latest/getting-started/two-machine-thunderbolt.html), and read [Before you start](../guides/two-host.md): the model must already be on both machines and IPv6 link-local must work on the link.
 
 ## 1. Start exo on both hosts
 
@@ -49,7 +49,7 @@ curl -s localhost:52415/v1/chat/completions -H 'content-type: application/json' 
 curl -s localhost:52415/state | python3 -c "import json,sys; d=json.load(sys.stdin); print([next(iter(i)) for i in d['instances'].values()])"     # ['MlxTbcclInstance']
 ```
 
-See [how do I know TBCCL is being used?](../guides/verify-active.md). Delete the instance with `curl -X DELETE localhost:52415/instance/<instance id>` and stop each exo node with Ctrl-C (or `kill -TERM`). `kill -9` is a last resort.
+See [how do I know BoltCCL is being used?](../guides/verify-active.md). Delete the instance with `curl -X DELETE localhost:52415/instance/<instance id>` and stop each exo node with Ctrl-C (or `kill -TERM`). `kill -9` is a last resort.
 
 ## What success looks like
 
@@ -57,11 +57,11 @@ See [how do I know TBCCL is being used?](../guides/verify-active.md). Delete the
 - Both runners reported ready, and `/state` lists `['MlxTbcclInstance']`.
 - The chat request returns text, and each node's log has `TBCCL communicator ready` for its rank.
 
-**What this showed:** two machines formed one Exo cluster (Exo's discovery), Exo placed a pipeline of a small model with the `MlxTbccl` instance type, and its activations crossed the link through TBCCL. **What it did not show:** that `MlxTbccl` is faster than Exo's own `MlxRing` (in the [measured configurations](../benchmarks/results.md) the default `MlxTbccl` was slower), larger models, or recovery after a node dies. **Read next:** [verification order](../guides/verify-active.md), [running across two hosts](../guides/two-host.md), [limitations](../project/limitations.md). **If it fails:** [troubleshooting](../guides/troubleshooting.md), starting at "Start here" (discovery problems: [discovery troubleshooting](../guides/discovery-troubleshooting.md)).
+**What this showed:** two machines formed one Exo cluster (Exo's discovery), Exo placed a pipeline of a small model with the `MlxTbccl` instance type, and its activations crossed the link through BoltCCL. **What it did not show:** that `MlxTbccl` is faster than Exo's own `MlxRing` (in the [measured configurations](../benchmarks/results.md) the default `MlxTbccl` was slower), larger models, or recovery after a node dies. **Read next:** [verification order](../guides/verify-active.md), [running across two hosts](../guides/two-host.md), [limitations](../project/limitations.md). **If it fails:** [troubleshooting](../guides/troubleshooting.md), starting at "Start here" (discovery problems: [discovery troubleshooting](../guides/discovery-troubleshooting.md)).
 
 ## Using the API directly
 
-You normally do not call exo-tbccl yourself; this is what exo does:
+You normally do not call exo-boltccl yourself; this is what exo does:
 
 ```python
 from exo_tbccl.group import TbcclPipelineComm
@@ -79,4 +79,4 @@ comm.any_true(flag)
 comm.close()                           # explicit; no dependence on finalizers
 ```
 
-Rank and world size come from exo's `PipelineShardMetadata`, never from node ordering. Errors are typed exceptions built from TBCCL's structured result codes (`TbcclTransportError`, `TbcclAbortedError`, `TbcclTimeoutError`, `TbcclDeviceError`, and so on) and carry rank, peer and operation. `comm.stats` counts any adapter copy, which must stay 0. See [architecture](../concepts/architecture.md) for how exo uses it.
+Rank and world size come from exo's `PipelineShardMetadata`, never from node ordering. Errors are typed exceptions built from BoltCCL's structured result codes (`TbcclTransportError`, `TbcclAbortedError`, `TbcclTimeoutError`, `TbcclDeviceError`, and so on) and carry rank, peer and operation. `comm.stats` counts any adapter copy, which must stay 0. See [architecture](../concepts/architecture.md) for how exo uses it.

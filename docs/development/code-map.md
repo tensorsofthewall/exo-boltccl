@@ -21,4 +21,4 @@ Where to start reading, by topic. It is a map to the directories and the first f
 | Diagnostics | `tools/collect_diagnostics.py` | [Troubleshooting](../guides/troubleshooting.md) |
 ```
 
-The runtime itself (transport, algorithms, protocol, the C ABI) is not in this repository; its [code map](https://tbccl.tensorsofthewall.com/en/latest/development/code-map.html) lives in TBCCL. Exo's own code (discovery, topology, placement, the runner) belongs to the exo project; this repository covers the integration seam and `MlxTbccl`'s communication ([where should this change go?](where-should-this-change-go.md)).
+The runtime itself (transport, algorithms, protocol, the C ABI) is not in this repository; its [code map](https://boltccl.tensorsofthewall.com/en/latest/development/code-map.html) lives in BoltCCL. Exo's own code (discovery, topology, placement, the runner) belongs to the exo project; this repository covers the integration seam and `MlxTbccl`'s communication ([where should this change go?](where-should-this-change-go.md)).

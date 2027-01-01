@@ -29,7 +29,7 @@ if __name__ == "__main__":
     ap.add_argument("--reps", type=int, default=0)
     ap.add_argument("--backend", default="tbccl", choices=["tbccl", "ring", "null"])
     ap.add_argument("--clock-port", type=int, default=0, help="align the hosts' clocks on this extra TCP port (0 = off)")
-    ap.add_argument("--ring-ips", default="192.168.3.2,192.168.3.1", help="rank-ordered TB ips for the ring hostfile")
+    ap.add_argument("--ring-ips", default="192.168.77.2,192.168.77.1", help="rank-ordered TB ips for the ring hostfile")
     a = ap.parse_args()
     from real_model_loopback import worker
     from two_host_fastpath import TcpExchange

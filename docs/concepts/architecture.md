@@ -1,6 +1,6 @@
 # Architecture
 
-exo-tbccl is a pipeline-parallel data plane for exo: MLX activations move between pipeline stages (Mac Metal, Linux CUDA, or CPU) over TBCCL's stable C ABI. It is separate from exo and from TBCCL, uses no PyTorch and no MLX C++ internals, and contains no copy of TBCCL.
+exo-boltccl is a pipeline-parallel data plane for exo: MLX activations move between pipeline stages (Mac Metal, Linux CUDA, or CPU) over BoltCCL's stable C ABI. It is separate from exo and from BoltCCL, uses no PyTorch and no MLX C++ internals, and contains no copy of BoltCCL.
 
 ```
 exo Master / placement / topology
@@ -20,15 +20,15 @@ MlxPipelineComm   TbcclPipelineComm   <- this package
 | Project | Owns |
 |---|---|
 | exo | discovery, topology, placement, shard assignment, model loading, scheduling, the `PipelineComm` seam, the generic runner byte exchange |
-| exo-tbccl | the MLX to TBCCL bridge, the C ABI binding, `TbcclPipelineComm`, typed errors |
+| exo-boltccl | the MLX to BoltCCL bridge, the C ABI binding, `TbcclPipelineComm`, typed errors |
 | libtbccl | bytes, collectives, transports, memory providers, work and failure semantics |
 
-Scope: pipeline parallelism for text generation only. Not tensor parallelism, not image or classifier-free-guidance models. TBCCL never discovers anything ({doc}`../adr/0001-c-abi-only`).
+Scope: pipeline parallelism for text generation only. Not tensor parallelism, not image or classifier-free-guidance models. BoltCCL never discovers anything ({doc}`../adr/0001-c-abi-only`).
 
-## Layers inside exo-tbccl
+## Layers inside exo-boltccl
 
 - `src/native/exo_tbccl_native.c`: a CPython binding of the C ABI (`Bootstrap`, `Comm`, `Work`) plus a DLPack consumer. Blocking calls release the GIL; errors are built from the result code.
-- `exo_tbccl/bridge.py`: `borrow(array)` evaluates an MLX array, takes a same-width unsigned view, consumes it through DLPack, maps the device to a TBCCL memory kind and returns a `Borrow` that keeps the array, the view and the export alive.
+- `exo_tbccl/bridge.py`: `borrow(array)` evaluates an MLX array, takes a same-width unsigned view, consumes it through DLPack, maps the device to a BoltCCL memory kind and returns a `Borrow` that keeps the array, the view and the export alive.
 - `exo_tbccl/group.py`: `TbcclPipelineComm`, which tracks every in-flight transfer so a borrow outlives its Work.
 - `exo_tbccl/errors.py`: the exception hierarchy keyed by result code.
 
@@ -42,4 +42,4 @@ Scope: pipeline parallelism for text generation only. Not tensor parallelism, no
 
 ## Where this sits
 
-The runtime below this adapter is described in TBCCL's [architecture](https://tbccl.tensorsofthewall.com/en/latest/concepts/architecture.html) and [transports](https://tbccl.tensorsofthewall.com/en/latest/concepts/transports.html) pages; the Thunderbolt link that Exo's discovery and TBCCL's transport both depend on is covered by the [link troubleshooting guide](https://tbccl.tensorsofthewall.com/en/latest/guides/thunderbolt-troubleshooting.html). This adapter adds no transport, algorithm or protocol of its own.
+The runtime below this adapter is described in BoltCCL's [architecture](https://boltccl.tensorsofthewall.com/en/latest/concepts/architecture.html) and [transports](https://boltccl.tensorsofthewall.com/en/latest/concepts/transports.html) pages; the Thunderbolt link that Exo's discovery and BoltCCL's transport both depend on is covered by the [link troubleshooting guide](https://boltccl.tensorsofthewall.com/en/latest/guides/thunderbolt-troubleshooting.html). This adapter adds no transport, algorithm or protocol of its own.

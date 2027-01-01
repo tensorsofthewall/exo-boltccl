@@ -9,6 +9,15 @@
  */
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
+/* The same source builds two modules: _native (linked against a TCP-only BoltCCL) and _native_rdma (linked against a BoltCCL with the native Verbs transport;
+   CMakeLists.txt defines EXO_TBCCL_MODULE and EXO_TBCCL_CORE_NATIVE for it). exo_tbccl/_loader.py chooses between them at import. */
+#ifndef EXO_TBCCL_MODULE
+#define EXO_TBCCL_MODULE _native
+#endif
+#define EXO_TBCCL_STR_(x) #x
+#define EXO_TBCCL_STR(x) EXO_TBCCL_STR_(x)
+#define EXO_TBCCL_INIT_(m) PyInit_##m
+#define EXO_TBCCL_INIT(m) EXO_TBCCL_INIT_(m)
 #include <stdint.h>
 #include <string.h>
 #include <tbccl/tbccl.h>
@@ -714,7 +723,16 @@ static PyObject *m_register_cuda(PyObject *self, PyObject *unused) {
     return PyLong_FromLong((long)tbcclRegisterCudaSupport());
 }
 
+static PyObject *m_core_has_native(PyObject *self, PyObject *unused) {
+#ifdef EXO_TBCCL_CORE_NATIVE
+    Py_RETURN_TRUE;
+#else
+    Py_RETURN_FALSE;
+#endif
+}
+
 static PyMethodDef module_methods[] = {
+    {"core_has_native", m_core_has_native, METH_NOARGS, "whether the linked BoltCCL was built with the native Verbs transport"},
     {"set_error_factory", m_set_error_factory, METH_O, "factory(code, op, detail) -> exception instance"},
     {"abi_version", m_abi_version, METH_NOARGS, NULL},
     {"package_version", m_package_version, METH_NOARGS, NULL},
@@ -752,7 +770,7 @@ static int module_exec(PyObject *m) {
 }
 
 static PyModuleDef_Slot module_slots[] = {{Py_mod_exec, module_exec}, {0, NULL}};
-static struct PyModuleDef module_def = {PyModuleDef_HEAD_INIT, "exo_tbccl._native", "TBCCL C ABI v1 binding and DLPack consumer", 0, module_methods,
+static struct PyModuleDef module_def = {PyModuleDef_HEAD_INIT, "exo_tbccl." EXO_TBCCL_STR(EXO_TBCCL_MODULE), "TBCCL C ABI v1 binding and DLPack consumer", 0, module_methods,
                                         module_slots, NULL, NULL, NULL};
 
-PyMODINIT_FUNC PyInit__native(void) { return PyModuleDef_Init(&module_def); }
+PyMODINIT_FUNC EXO_TBCCL_INIT(EXO_TBCCL_MODULE)(void) { return PyModuleDef_Init(&module_def); }

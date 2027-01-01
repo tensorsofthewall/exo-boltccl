@@ -1,6 +1,6 @@
 # Getting started
 
-These commands run from a clone of this repository. The supported tuple is in `compatibility.json` and the ecosystem [compatibility matrix](https://tbccl.tensorsofthewall.com/en/latest/reference/compatibility-matrix.html): exo-tbccl 0.3.x with the maintained exo fork tag `tbccl-integration-v3`, MLX (CUDA 13 on Linux, Metal on macOS) and CPython 3.13. Install it as the [two-host guide](../guides/two-host.md) describes; this page does not change that environment. Models must already be on every machine; nothing here downloads one.
+These commands run from a clone of this repository. The supported tuple is in `compatibility.json` and the ecosystem [compatibility matrix](https://boltccl.tensorsofthewall.com/en/latest/reference/compatibility-matrix.html): exo-tbccl 0.3.x with the maintained exo fork tag `tbccl-integration-v3`, MLX (CUDA 13 on Linux, Metal on macOS) and CPython 3.13. Install it as the [two-host guide](../guides/two-host.md) describes; this page does not change that environment. Models must already be on every machine; nothing here downloads one.
 
 ## Which version runs, and which version is the provider
 

@@ -1,6 +1,6 @@
 # Bootstrap
 
-TBCCL does not discover nodes. exo supplies membership (shard assignments), rank (`device_rank`), world size and one address per node.
+BoltCCL does not discover nodes. exo supplies membership (shard assignments), rank (`device_rank`), world size and one address per node.
 
 ```
 UniqueId exchange (all-gather; rank 0's id is used)

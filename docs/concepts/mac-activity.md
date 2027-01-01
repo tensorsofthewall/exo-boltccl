@@ -1,6 +1,6 @@
 # Metal activity policies (experimental)
 
-On the real Mac and Linux link, a blocking TBCCL wait can leave the Mac's pipeline thread on slow cores, so the Mac stage takes longer than under exo's MlxRing backend, whose busy-polling worker keeps the Mac fast. Three opt-in, Metal-only options exist. Both are **experimental and off by default**; they are ignored on CUDA and CPU.
+On the real Mac and Linux link, a blocking BoltCCL wait can leave the Mac's pipeline thread on slow cores, so the Mac stage takes longer than under exo's MlxRing backend, whose busy-polling worker keeps the Mac fast. Three opt-in, Metal-only options exist. Both are **experimental and off by default**; they are ignored on CUDA and CPU.
 
 | Setting | What it does |
 |---|---|
@@ -8,7 +8,7 @@ On the real Mac and Linux link, a blocking TBCCL wait can leave the Mac's pipeli
 | `EXO_TBCCL_WAIT_SPIN_MS=<ms>` | while a call waits for its `Work`, the calling thread polls it (GIL released per poll) for up to this budget before blocking; only while a `Work` is outstanding |
 | `EXO_TBCCL_PREALLOC_GATHER=1` | while a posted receive is in flight, the next `all_gather` destination (a fresh zeroed array) is built, so its allocation and evaluation leave the critical path; it is used only when its shape and dtype match, and an unused one is dropped on close. It uses no extra thread and no extra CPU |
 
-Both use no CPU when idle, have hard bounds, and leave failure paths unchanged. Neither is the default because their effect depends on the orientation of the pipeline and costs CPU (about one busy core during decode for the activity helper): in a real 27-billion-parameter two-node run, the default TBCCL decode was about 5% slower than MlxRing, and with the activity policy it was 1 to 4 ms per token faster. Lowering the duty below 1.0 loses the effect on the real link.
+Both use no CPU when idle, have hard bounds, and leave failure paths unchanged. Neither is the default because their effect depends on the orientation of the pipeline and costs CPU (about one busy core during decode for the activity helper): in a real 27-billion-parameter two-node run, the default BoltCCL decode was about 5% slower than MlxRing, and with the activity policy it was 1 to 4 ms per token faster. Lowering the duty below 1.0 loses the effect on the real link.
 
 ## Measured effect on a small model (0.4.0 release candidate)
 
@@ -17,7 +17,7 @@ Qwen3-0.6B (8-bit), two stages, a Linux CUDA host and an Apple-silicon Mac over 
 | Arm | A | B |
 |---|---|---|
 | MlxRing (exo's own backend) | 6.91 | 8.71 |
-| TBCCL default | 9.57 | 11.87 |
+| BoltCCL default | 9.57 | 11.87 |
 | `EXO_TBCCL_ACTIVITY_MODE=step` | 8.53 | 9.63 |
 | step + `EXO_TBCCL_WAIT_SPIN_MS=8` | 8.05 | 8.73 |
 | `EXO_TBCCL_PREALLOC_GATHER=1` | 9.46 | 11.27 |

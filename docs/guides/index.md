@@ -8,6 +8,7 @@ orphan: true
 :maxdepth: 1
 
 two-host
+native-transport
 discovery-troubleshooting
 verify-active
 troubleshooting

@@ -3,9 +3,9 @@ requires = ["scikit-build-core>=0.11"]
 build-backend = "scikit_build_core.build"
 
 [project]
-name = "exo-tbccl"
-version = "0.5.0"
-description = "TBCCL pipeline communication backend for exo (MLX arrays over the TBCCL C ABI v1)"
+name = "exo-boltccl"
+version = "0.6.0"
+description = "BoltCCL pipeline communication backend for exo (MLX arrays over the BoltCCL C ABI v1); formerly exo-boltccl"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
@@ -19,9 +19,9 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Documentation = "https://exo-tbccl.tensorsofthewall.com/"
-Repository = "https://github.com/tensorsofthewall/exo-tbccl"
-Issues = "https://github.com/tensorsofthewall/exo-tbccl/issues"
+Documentation = "https://exo-boltccl.tensorsofthewall.com/"
+Repository = "https://github.com/tensorsofthewall/exo-boltccl"
+Issues = "https://github.com/tensorsofthewall/exo-boltccl/issues"
 
 [dependency-groups]
 dev = ["pytest>=8.4.0"]

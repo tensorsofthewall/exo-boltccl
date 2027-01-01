@@ -1,7 +1,7 @@
-# exo-tbccl
+# exo-boltccl
 
 :::{container} tb-lead
-exo-tbccl is an optional package that lets [exo](https://github.com/exo-explore/exo) run pipeline-parallel text generation across machines of different kinds, for example a Mac with Metal and a Linux host with CUDA, with TBCCL moving the activations between stages. exo still owns discovery, placement and scheduling; exo-tbccl only moves the bytes.
+exo-boltccl is an optional package that lets [exo](https://github.com/exo-explore/exo) run pipeline-parallel text generation across machines of different kinds, for example a Mac with Metal and a Linux host with CUDA, with BoltCCL moving the activations between stages. exo still owns discovery, placement and scheduling; exo-boltccl only moves the bytes.
 :::
 
 :::{container} tb-actions
@@ -9,15 +9,15 @@ exo-tbccl is an optional package that lets [exo](https://github.com/exo-explore/
 :::
 
 ```{note}
-**Release.** The current release is 0.5.0 (TBCCL C ABI 1 / wire protocol 4, MLX 0.32), which bundles TBCCL 0.7.1 and adds two opt-in Metal options. It is experimental.
+**Release.** The current release is 0.6.0 (TBCCL C ABI 1 / wire protocol 4, MLX 0.32), which bundles BoltCCL 0.8.0, carries a native-capable core beside the TCP-only one and is the renamed exo-tbccl. It is experimental.
 ```
 
-<nav class="tb-eco" aria-label="TBCCL ecosystem: the four documentation sites">
+<nav class="tb-eco" aria-label="BoltCCL ecosystem: the four documentation sites">
 <ul>
-<li class="tb-tbccl"><a href="https://tbccl.tensorsofthewall.com/en/latest/"><span class="tb-eco-name">tbccl</span><span class="tb-eco-role">native runtime</span></a></li>
-<li class="tb-torch"><a href="https://torch-tbccl.tensorsofthewall.com/en/latest/"><span class="tb-eco-name">torch-tbccl</span><span class="tb-eco-role">PyTorch backend</span></a></li>
-<li class="tb-vllm"><a href="https://vllm-tbccl.tensorsofthewall.com/en/latest/"><span class="tb-eco-name">vllm-tbccl</span><span class="tb-eco-role">vLLM integration</span></a></li>
-<li class="tb-exo" aria-current="page"><span><span class="tb-eco-name">exo-tbccl</span><span class="tb-eco-role">exo integration</span><span class="tb-eco-here">This site</span></span></li>
+<li class="tb-tbccl"><a href="https://boltccl.tensorsofthewall.com/en/latest/"><span class="tb-eco-name">boltccl</span><span class="tb-eco-role">native runtime</span></a></li>
+<li class="tb-torch"><a href="https://boltccl.tensorsofthewall.com/projects/torch/en/latest/"><span class="tb-eco-name">torch-boltccl</span><span class="tb-eco-role">PyTorch backend</span></a></li>
+<li class="tb-vllm"><a href="https://boltccl.tensorsofthewall.com/projects/vllm/en/latest/"><span class="tb-eco-name">vllm-boltccl</span><span class="tb-eco-role">vLLM integration</span></a></li>
+<li class="tb-exo" aria-current="page"><span><span class="tb-eco-name">exo-boltccl</span><span class="tb-eco-role">exo integration</span><span class="tb-eco-here">This site</span></span></li>
 </ul>
 </nav>
 
@@ -28,7 +28,7 @@ exo-tbccl is an optional package that lets [exo](https://github.com/exo-explore/
 
 <h3>Pipeline communication for exo</h3>
 
-Adds an exo instance type, `MlxTbccl`, so the stages of a pipeline exchange activations over TBCCL's stable C ABI.
+Adds an exo instance type, `MlxTbccl`, so the stages of a pipeline exchange activations over BoltCCL's stable C ABI.
 
 [Overview](getting-started/overview.md) · [Fast paths](concepts/fast-paths.md)
 :::
@@ -53,11 +53,11 @@ Choose it per placement with `"instance_meta": "MlxTbccl"` and `"sharding": "Pip
 
 :::{container} tb-card tb-exo
 
-<h3>Built on TBCCL</h3>
+<h3>Built on BoltCCL</h3>
 
 The wheel carries a statically linked libtbccl and does not use PyTorch.
 
-[TBCCL documentation](https://tbccl.tensorsofthewall.com/en/latest/) · [GitHub](https://github.com/tensorsofthewall/exo-tbccl)
+[BoltCCL documentation](https://boltccl.tensorsofthewall.com/en/latest/) · [GitHub](https://github.com/tensorsofthewall/exo-boltccl)
 :::
 ::::
 
@@ -70,7 +70,7 @@ The wheel carries a statically linked libtbccl and does not use PyTorch.
 
 The wheel, and the exo fork the integration needs.
 
-[Installing exo-tbccl](getting-started/install.md)
+[Installing exo-boltccl](getting-started/install.md)
 :::
 
 :::{container} tb-card 
@@ -132,13 +132,13 @@ Only configurations that were actually exercised are listed as validated. Everyt
 :::
 ::::
 
-**Python.** The package metadata requires CPython 3.13 or newer (`requires-python`). CPython 3.13 is the only interpreter with a validated prebuilt wheel: the published wheels are `cp313` only (Linux x86-64 and macOS 14 or newer on Apple silicon), so any other interpreter would need a source build, which is not validated. Details: [compatibility](reference/compatibility.md) and [installing exo-tbccl](getting-started/install.md).
+**Python.** The package metadata requires CPython 3.13 or newer (`requires-python`). CPython 3.13 is the only interpreter with a validated prebuilt wheel: the published wheels are `cp313` only (Linux x86-64 and macOS 14 or newer on Apple silicon), so any other interpreter would need a source build, which is not validated. Details: [compatibility](reference/compatibility.md) and [installing exo-boltccl](getting-started/install.md).
 
 Authoritative pages: [compatibility](reference/compatibility.md), [validated configurations](project/validated-configurations.md) and [known limitations](project/limitations.md).
 
 ## Where it fits
 
-exo-tbccl is one of three independent adapters over the [TBCCL](https://tbccl.tensorsofthewall.com/en/latest/) runtime; the others are torch-tbccl (PyTorch) and vllm-tbccl (vLLM). It depends on neither. See the [ecosystem overview](project/ecosystem.md).
+exo-boltccl is one of three independent adapters over the [BoltCCL](https://boltccl.tensorsofthewall.com/en/latest/) runtime; the others are torch-boltccl (PyTorch) and vllm-boltccl (vLLM). It depends on neither. See the [ecosystem overview](project/ecosystem.md).
 
 ```{toctree}
 :hidden:

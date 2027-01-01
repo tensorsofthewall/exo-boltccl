@@ -4,6 +4,29 @@ All notable user-facing changes are recorded here. The format follows Keep a Cha
 
 Two wheel lines are in use on purpose: 0.3.1 (bundles TBCCL 0.6.1) and the 0.4 line (0.4.0 bundles TBCCL 0.7.0) are installed by hand, and 0.3.0 (bundles TBCCL 0.6.0) is what the `tbccl` extra of the immutable `tbccl-integration-v2` fork tag installs. All have the same C ABI 1 / wire protocol 4; 0.3.0 and 0.3.1 have the same adapter code, and 0.4 adds only opt-in options. The 0.3.0 installation through the extra is intentional, not a stale dependency: a tag cannot be changed.
 
+## 0.6.0
+
+### Renamed
+
+- The distribution, repository and site are now **exo-boltccl** (formerly exo-tbccl); BoltCCL was formerly TBCCL. The import package `exo_tbccl`, the backend and
+  configuration names, the `EXO_TBCCL_*` variables and the C ABI are unchanged. Install exo-boltccl **after uninstalling** exo-tbccl; importing with both
+  installed fails with the repair commands (see the migration page).
+
+### Added
+
+- The wheels bundle BoltCCL 0.8.0 and carry two compiled modules: `exo_tbccl._native` (TCP-only core) and, on Linux, `exo_tbccl._native_rdma` (core with the
+  experimental native RDMA transport, needing the system `libibverbs.so.1`, never bundled). The loader uses the native module only where the RDMA library loads;
+  `EXO_TBCCL_CORE=tcp|native` overrides, a failing native import is an error. `exo_tbccl.core_info()` reports the choice. Whether a communicator then uses
+  the native transport is BoltCCL's decision (an activated Thunderbolt-RDMA device, two ranks, both ranks able to; otherwise TCP).
+- `tools/inspect_wheel.py` checks both modules (the TCP-only module must not depend on an RDMA library, the native one must; nothing RDMA is vendored).
+
+### Changed (carried from the development line after 0.5.0)
+
+- `all_gather` input or destination that the bridge refuses on this rank (an array it cannot borrow) now **aborts the communicator**, then raises the same
+  error as before on the refusing rank. The call never reaches TBCCL, so without the abort the peers would pair their copy of it with this rank's next
+  collective. This keeps the contract of TBCCL, which aborts the communicator when it rejects a collective at any group size. Point-to-point refusals are
+  unchanged. The reason a peer receives is best effort; the failure itself is not.
+
 ## 0.5.0
 
 Security-maintenance minor release. The only functional change is the exo fork pin: the supported fork tag moves from `tbccl-integration-v2` to the new immutable `tbccl-integration-v3`, which has the same integration code and updates the trust-store dependencies of the fork (certifi 2026.10.19 in `uv.lock`, webpki-roots 1.0.11 in `Cargo.lock`, uv 0.13.4 or later). A pin move is a minor release under the versioning policy. There is no change to the adapter source (`src/`, `exo_tbccl/`) other than the version string, to the opt-in Metal options of 0.4.0, to any default, to the TBCCL C ABI (1) or to the wire protocol (4). It is experimental.
