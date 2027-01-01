@@ -194,7 +194,7 @@ jobs:
             w=$(ls $d/*.whl); cp "$w" release/
             coreargs=""; for c in $d/inputs/tbccl-*.tar.gz; do coreargs="$coreargs --core-archive $c"; done
             flags=""; [ "$d" = parts/wheel-linux-x86_64 ] && flags="--bundles-cuda-runtime"
-            python tools/release_metadata.py sbom "release/$(basename "$w")" --out "release/$(basename "$w").spdx.json" --repo exo-boltccl --commit "$GITHUB_SHA" --epoch "$EPOCH" --homepage https://exo-boltccl.tensorsofthewall.com/ $coreargs $flags
+            python tools/release_metadata.py sbom "release/$(basename "$w")" --out "release/$(basename "$w").spdx.json" --repo exo-boltccl --commit "$GITHUB_SHA" --epoch "$EPOCH" --homepage https://boltccl.tensorsofthewall.com/projects/exo/ $coreargs $flags
             python tools/release_metadata.py check-sbom "release/$(basename "$w").spdx.json" "release/$(basename "$w")"
           done
           python tools/release_metadata.py sums release
