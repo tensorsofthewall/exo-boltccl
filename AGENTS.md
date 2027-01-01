@@ -20,7 +20,7 @@ exo (placement, shards, runners) -> exo PipelineComm -> BoltcclPipelineComm (thi
 
 ## Architecture boundaries
 
-- Link only the stable C ABI (`BoltCCL::boltccl_c`, an installed BoltCCL 0.8.0 or newer). No BoltCCL C++ header, source-tree include or private symbol.
+- Link only the stable C ABI (`BoltCCL::boltccl_c`, an installed BoltCCL 0.9.0 or newer). No BoltCCL C++ header, source-tree include or private symbol.
 - No PyTorch in the bridge and no MLX C++ internals. Arrays enter through the Python DLPack protocol and the DLPack C structs.
 - exo owns discovery, topology, placement, shard assignment, model loading and scheduling. This package never rediscovers interfaces and never derives rank from node ordering: rank is the pipeline shard's device rank and world size comes from exo.
 - BoltCCL core is not changed for exo's convenience. Fix generic BoltCCL defects in the BoltCCL repository.

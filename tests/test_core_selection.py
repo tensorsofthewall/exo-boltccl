@@ -1,10 +1,10 @@
-"""Core selection (exo_boltccl/_loader.py) and the renamed-distribution guard (exo_boltccl/_migration.py). No hardware and no RDMA library is needed."""
+"""Core selection (exo_boltccl/_loader.py). No hardware and no RDMA library is needed."""
 from importlib import metadata
 
 import pytest
 
 import exo_boltccl
-from exo_boltccl import _loader, _migration
+from exo_boltccl import _loader
 
 
 def _host(monkeypatch, *, native_module, library):
@@ -61,19 +61,3 @@ def test_the_loaded_core_is_reported():
     assert info["module"] in ("exo_boltccl._native", "exo_boltccl._native_rdma")
     if info["module"] == "exo_boltccl._native":
         assert info["core"] == "tcp"
-
-
-def test_old_distribution_is_refused(monkeypatch):
-    monkeypatch.setattr(metadata, "version", lambda name: "0.5.0" if name == "exo-boltccl" else "0.6.0")
-    with pytest.raises(ImportError) as err:
-        _migration.check()
-    text = str(err.value)
-    assert "exo-boltccl 0.5.0" in text and "pip uninstall exo-boltccl exo-boltccl" in text
-
-
-def test_old_distribution_absent_is_fine(monkeypatch):
-    def missing(name):
-        raise metadata.PackageNotFoundError(name)
-
-    monkeypatch.setattr(metadata, "version", missing)
-    _migration.check()

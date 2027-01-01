@@ -14,9 +14,9 @@ git -C <exo-fork checkout> describe --tags --exact-match      # prints tbccl-int
 |---|---|---|---|---|
 | `tbccl-integration-v3` | the `boltccl` optional extra of `uv sync` (see [Default](#default-the-optional-extra-of-tbccl-integration-v3)) | **0.3.0** | 0.6.0 | you are starting now: this is the supported path |
 | `tbccl-integration-v2` | the same optional extra (see [Default](#default-the-optional-extra-of-tbccl-integration-v3)) | **0.3.0** | 0.6.0 | you already run it; its `uv.lock` pins certifi 2026.1.4, so prefer v3 (same integration code) or upgrade certifi in that environment |
-| `tbccl-integration-v1` | a manually installed wheel (see [Legacy](#legacy-tbccl-integration-v1-and-a-manual-wheel)) | **0.6.0** | 0.8.0 | you already run the earlier integration |
+| `tbccl-integration-v1` | a manually installed wheel (see [Legacy](#legacy-tbccl-integration-v1-and-a-manual-wheel)) | **0.6.0** | 0.9.0 | you already run the earlier integration |
 
-These versions are intentional: the tag is immutable, so the extra keeps resolving to the 0.3.0 wheel, which lacks the 0.4 additions (the opt-in Metal options and the BoltCCL 0.8.0 runtime). To have them on either path, install the 0.6.0 wheel by hand over the extra, as shown under Legacy (`uv pip install --python .venv/bin/python --no-deps <wheel URL>`; `uv sync --inexact` keeps it). Do not mix the two paths' requirements, and do not "upgrade" one to the other's version. Every node must use the same integration and the same exo-boltccl version. The verification order after installing is in [how do I know BoltCCL is being used?](../guides/verify-active.md): integration, adapter, matching nodes, discovery, placement, then transport.
+These versions are intentional: the tag is immutable, so the extra keeps resolving to the 0.3.0 wheel, which lacks the 0.4 additions (the opt-in Metal options and the BoltCCL 0.9.0 runtime). To have them on either path, install the 0.6.0 wheel by hand over the extra, as shown under Legacy (`uv pip install --python .venv/bin/python --no-deps <wheel URL>`; `uv sync --inexact` keeps it). Do not mix the two paths' requirements, and do not "upgrade" one to the other's version. Every node must use the same integration and the same exo-boltccl version. The verification order after installing is in [how do I know BoltCCL is being used?](../guides/verify-active.md): integration, adapter, matching nodes, discovery, placement, then transport.
 
 ## Requirements
 
@@ -27,7 +27,7 @@ These versions are intentional: the tag is immutable, so the extra keeps resolvi
 | MLX | 0.32.x (`mlx-cuda13` extra on Linux with CUDA 13, `mlx` on macOS), from exo's own environment; validated with 0.32.0 (Linux CUDA) and the 0.32.4 development build `0e3ff3643` that upstream exo pins on macOS |
 | Tools | uv 0.13.4 or later, pip 26.2.2 or later and certifi 2026.10.19 or later (the October 2026 emSign CA removal; see the [security policy](https://boltccl.tensorsofthewall.com/en/latest/project/security-policy.html)). The wheel contains no CA bundle |
 | Platforms | Linux x86-64 (CUDA, CPU) and macOS arm64 (Metal, CPU); wheels `manylinux_2_24`/`2_28` and `macosx_14_0_arm64` |
-| BoltCCL | bundled: C ABI 1, wire protocol 4. The 0.6.0 wheel bundles BoltCCL 0.8.0; the 0.3.0 wheel that the `boltccl` extra installs bundles BoltCCL 0.6.0 |
+| BoltCCL | bundled: C ABI 1, wire protocol 4. The 0.6.0 wheel bundles BoltCCL 0.9.0; the 0.3.0 wheel that the `boltccl` extra installs bundles BoltCCL 0.6.0 |
 
 ## Install
 

@@ -85,8 +85,8 @@ def main():
         problems.append(f"expected exactly one TCP-only compiled extension {MODULE}/_native.*, found {exts}")
     if len(native_exts) > 1:
         problems.append(f"expected at most one native compiled extension {MODULE}/_native_rdma.*, found {native_exts}")
-    if not {"exo_boltccl/_loader.py", "exo_boltccl/_migration.py"} <= set(names):
-        problems.append("exo_boltccl/_loader.py or exo_boltccl/_migration.py is missing")
+    if not {"exo_boltccl/_loader.py"} <= set(names):
+        problems.append("exo_boltccl/_loader.py is missing")
     if any("libibverbs" in n or re.search(r"(^|/)lib(rdmacm|mlx|nl-)", n) for n in names):
         problems.append("the wheel vendors an RDMA library; the system libibverbs must be used (the provider has to match it)")
     report["native_core"] = bool(native_exts)

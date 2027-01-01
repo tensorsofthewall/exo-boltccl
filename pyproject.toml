@@ -5,7 +5,7 @@ build-backend = "scikit_build_core.build"
 [project]
 name = "exo-boltccl"
 version = "0.6.0"
-description = "BoltCCL pipeline communication backend for exo (MLX arrays over the BoltCCL C ABI v1); formerly exo-boltccl"
+description = "BoltCCL pipeline communication backend for exo (MLX arrays over the BoltCCL C ABI v2); formerly exo-tbccl"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]

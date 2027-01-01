@@ -9,7 +9,7 @@ exo-boltccl is an optional package that lets [exo](https://github.com/exo-explor
 :::
 
 ```{note}
-**Release.** The current release is 0.6.0 (BoltCCL C ABI 1 / wire protocol 4, MLX 0.32), which bundles BoltCCL 0.8.0, carries a native-capable core beside the TCP-only one and is the renamed exo-boltccl. It is experimental.
+**Release.** The current release is 0.6.0 (BoltCCL C ABI 1 / wire protocol 4, MLX 0.32), which bundles BoltCCL 0.9.0, carries a native-capable core beside the TCP-only one and is the renamed exo-boltccl. It is experimental.
 ```
 
 <nav class="tb-eco" aria-label="BoltCCL ecosystem: the four documentation sites">

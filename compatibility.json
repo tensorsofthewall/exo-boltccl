@@ -10,7 +10,7 @@
     "release_candidate": false,
     "target_release": "0.6.0",
     "released": false,
-    "note": "0.6.0 renames the distribution exo-boltccl to exo-boltccl (BoltCCL was formerly BoltCCL; the import package exo_boltccl and the backend configuration are unchanged), bundles BoltCCL 0.8.0 with a native-capable core beside the TCP-only one, and carries the unpublished development changes since 0.5.0 (a refused all_gather aborts the communicator). The exo fork pin is unchanged: the immutable fork tags still resolve their boltccl extra to the 0.3.0 wheel and the 0.6.0 wheel is installed by hand over it, after uninstalling exo-boltccl."
+    "note": "0.6.0 completes the BoltCCL rename of exo-tbccl: distribution exo-boltccl, import package exo_boltccl, exo communicator MlxBoltccl, no aliases. It bundles BoltCCL 0.9.0 with a native-capable core beside the TCP-only one, and carries the unpublished development changes since 0.5.0 (a refused all_gather aborts the communicator). It needs the exo fork tag boltccl-integration-v4 (the earlier fork tags target the exo_tbccl names and do not work with this wheel)."
   },
   "python": {
     "requires": ">=3.13"
@@ -49,9 +49,9 @@
   },
   "requires_boltccl": {
     "c_abi": [
-      1
+      2
     ],
-    "minimum_package": "0.8.0"
+    "minimum_package": "0.9.0"
   },
   "platforms": [
     {

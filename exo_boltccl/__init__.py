@@ -1,8 +1,5 @@
-"""Exo-BoltCCL (formerly exo-boltccl): BoltCCL as a heterogeneous pipeline data plane for exo (no PyTorch, no MLX C++ internals)."""
+"""Exo-BoltCCL (formerly exo-tbccl): BoltCCL as a heterogeneous pipeline data plane for exo (no PyTorch, no MLX C++ internals)."""
 
-from . import _migration
-
-_migration.check()  # the renamed distribution must not be installed next to this one
 
 from . import errors
 from .errors import (
