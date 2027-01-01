@@ -1,5 +1,8 @@
 """Exo-BoltCCL (formerly exo-tbccl): BoltCCL as a heterogeneous pipeline data plane for exo (no PyTorch, no MLX C++ internals)."""
 
+from . import _legacy_env
+
+_legacy_env.reject_legacy_environment()  # old variable names are refused, never ignored
 
 from . import errors
 from .errors import (
