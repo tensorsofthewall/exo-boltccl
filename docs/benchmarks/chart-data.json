@@ -406,7 +406,7 @@
               "label": "Linux-first 9/19",
               "bars": [
                 {
-                  "label": "Default MlxBoltccl, 4 lifecycles",
+                  "label": "Default (Mlx), 4 lifecycles",
                   "series": "default",
                   "value": 14.44,
                   "published": "14.44 ms",
