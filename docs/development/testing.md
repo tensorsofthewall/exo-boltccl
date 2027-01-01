@@ -63,7 +63,7 @@ These variables apply to the scripts under `benchmarks/` only; none of them is r
 
 | Variable | Used by | Meaning |
 |---|---|---|
-| `EXO_BOLTCCL_BENCH_MODEL` | `real_model_loopback.py`, `tp_graph.py`, `tp_compute_bench.py` | Directory of the local model; default `~/models/Qwen3-0.6B-8bit`. Nothing is downloaded. |
+| `EXO_BOLTCCL_BENCH_MODEL` | `real_model_loopback.py` | Directory of the local model; default `~/models/Qwen3-0.6B-8bit`. Nothing is downloaded. |
 | `EXO_BOLTCCL_BENCH_SYNC_RECORD` | `real_model_loopback.py`, `emu_run.sh` | Path prefix: record every evaluation and communication call with a semantic label (measurement only). |
 | `EXO_BOLTCCL_BENCH_CADENCE` | `real_model_loopback.py` | Path prefix: record the communication cadence (measurement only). |
 | `EXO_BOLTCCL_BENCH_LAYERS` | `real_model_loopback.py` | With the sync recorder: per-layer host (graph-build) timing. |
