@@ -208,7 +208,7 @@ class Onboarding(unittest.TestCase):
 
     def test_immutable_tags_and_pins_are_unchanged(self):
         facts = {
-            "exo-boltccl": ["tbccl-integration-v3", "tbccl-integration-v2", "tbccl-integration-v1", "4724b8bfa1ee3a58faa7832ddc0d6609eb1d6da0", "0.3.0", CURRENT_VERSION],
+            "exo-boltccl": ["boltccl-integration-v4", "tbccl-integration-v3", "tbccl-integration-v2", "tbccl-integration-v1", "exo-tbccl", "0.3.0", CURRENT_VERSION],
             "vllm-boltccl": ["v0.31.0-tbccl1", "fa4f934586bc27ac974a54183237594d1dc28fc5", "0.31.0"],
             "torch-boltccl": ["--no-deps", "2.13.0", "cu130"],
             "boltccl": ["tbccl-0.6.1-linux-x86_64.tar.gz", "SHA256SUMS", "BoltCCL::boltccl_c"],
@@ -221,9 +221,9 @@ class Onboarding(unittest.TestCase):
         if SITE != "exo-boltccl":
             self.skipTest("exo only")
         t = read("getting-started/install.md")
-        self.assertRegex(t, r"`tbccl-integration-v3`[^\n]*\*\*0\.3\.0\*\*")
-        self.assertRegex(t, r"`tbccl-integration-v2`[^\n]*\*\*0\.3\.0\*\*")
-        self.assertRegex(t, r"`tbccl-integration-v1`[^\n]*\*\*" + re.escape(CURRENT_VERSION) + r"\*\*")
+        self.assertRegex(t, r"`boltccl-integration-v4`[^\n]*exo-boltccl \*\*" + re.escape(CURRENT_VERSION) + r"\*\*")
+        for tag in ("v3", "v2", "v1"):
+            self.assertRegex(t, r"`tbccl-integration-" + tag + r"`[^\n]*exo-tbccl 0\.3\.0 \(import `exo_tbccl`\)")
         ladder = read("guides/verify-active.md")
         self.assertIn("discovery", section(ladder, "The verification order").lower())
         self.assertRegex(section(ladder, "The verification order"), r"(?s)Exo.*IPv6.*BoltCCL.*IPv4|IPv6 link-local multicast, the second IPv4 TCP")

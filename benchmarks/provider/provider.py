@@ -28,10 +28,10 @@ DEVICE_PAIRINGS = ['cuda-metal', 'metal-metal']
 REQUIRED_PACKAGES = [('exo', 'exo'), ('exo_boltccl', 'exo-boltccl'), ('mlx', 'mlx')]
 OPTIONAL_PACKAGES = [('psutil', 'psutil')]
 REQUIRED_VERSIONS = {'python': '>=3.13',
- 'exo-boltccl': '>=0.3,<0.4',
- 'exo': 'tensorsofthewall/exo-fork tag tbccl-integration-v3 (revision 4724b8bfa1ee3a58faa7832ddc0d6609eb1d6da0)',
+ 'exo-boltccl': '>=0.6,<0.7',
+ 'exo': 'tensorsofthewall/exo-fork tag boltccl-integration-v4 (revision ce7d4ed613a129fe761e91e156256f0fff5f0e51, provisional until the tag is created)',
  'mlx': "0.32.0 (Linux CUDA); 0.32.4.dev20261013+0e3ff3643 (macOS, exo's pin)",
- 'libboltccl': {'c_abi': [1], 'minimum_package': '0.6.0'}}
+ 'libboltccl': {'c_abi': [2], 'minimum_package': '0.9.0'}}
 RUNTIME_CAPABILITIES = ['exo cluster with the MlxRing and MlxBoltccl placements', 'BoltCCL communicator (MlxBoltccl)', 'MLX CUDA on Linux, MLX Metal on macOS (DLPack compatibility check on Metal)']
 MODEL_CONFIGURATION = {'required': True, 'note': 'an MLX model already present on every host; the provider never downloads models. Reference configuration: Qwen3-0.6B-8bit'}
 CONFIGURATION_SCHEMA = {'type': 'object',

@@ -42,21 +42,21 @@ body:
     id: framework
     attributes:
       label: "exo and MLX versions"
-      placeholder: "exo-fork tbccl-integration-v3, MLX 0.32.4"
+      placeholder: "exo-fork boltccl-integration-v4, MLX 0.32.4"
     validations:
       required: true
   - type: input
     id: adapter
     attributes:
       label: "exo-boltccl version"
-      placeholder: "0.5.0"
+      placeholder: "0.6.0"
     validations:
       required: true
   - type: input
     id: fork
     attributes:
       label: "exo fork tag or SHA"
-      placeholder: "tensorsofthewall/exo-fork tbccl-integration-v3"
+      placeholder: "tensorsofthewall/exo-fork boltccl-integration-v4"
     validations:
       required: true
   - type: input

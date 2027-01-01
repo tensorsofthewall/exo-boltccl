@@ -38,7 +38,7 @@ REQUIRED_TOKENS = {
     "boltccl": ["BoltCCL::boltccl_c", "boltccl-info"],
     "torch-boltccl": ['"boltccl"', "torch_boltccl", "--no-deps"],
     "vllm-boltccl": ["VLLM_BOLTCCL_ENABLE", "vllm_boltccl", "v0.31.0-tbccl1"],
-    "exo-boltccl": ["MlxBoltccl", "exo_boltccl", "tbccl-integration-v3"],
+    "exo-boltccl": ["MlxBoltccl", "exo_boltccl", "boltccl-integration-v4"],
 }
 REQUIRED_LINKS = {
     "boltccl": ["docs/project/limitations.md", "docs/guides/troubleshooting.md", "docs/reference/compatibility-matrix.md", "CONTRIBUTING.md", "docs/development/code-map.md", "LICENSE"],

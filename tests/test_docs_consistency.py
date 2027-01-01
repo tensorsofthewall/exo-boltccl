@@ -2,6 +2,7 @@
 import json
 import os
 import re
+from pathlib import Path
 
 import pytest
 
@@ -83,14 +84,57 @@ def test_the_exo_base_is_recorded_consistently_and_stale_bases_are_gone():
 def test_the_exo_fork_tag_is_the_published_anchor():
     manifest = json.loads(_read("compatibility.json"))
     exo = manifest["frameworks"]["exo"]
-    assert exo["fork"] == "tensorsofthewall/exo-fork" and exo["fork_tag"] == "tbccl-integration-v3" and exo["fork_revision"] == "4724b8bfa1ee3a58faa7832ddc0d6609eb1d6da0"
-    assert exo["previous_integration"]["fork_tag"] == "tbccl-integration-v2" and exo["previous_integration"]["fork_revision"] == "d1497b28b89618172d273e70e9ac7992811635f5"
-    assert exo["legacy_integration"]["fork_tag"] == "tbccl-integration-v1" and exo["legacy_integration"]["fork_revision"] == "1416807b46efd87c3601c69ce5784f51c9dd4c75"
+    assert exo["fork"] == "tensorsofthewall/exo-fork" and exo["fork_tag"] == "boltccl-integration-v4"
+    assert re.fullmatch(r"[0-9a-f]{40}", exo["fork_revision"])
+    assert exo["upstream_base"] == "a60b95698ca81737d367443674dd5563cbc9559b"
+    assert exo["adapter_pin"] == "exo-boltccl==" + manifest["package"]["development_version"]
+    historical = {h["fork_tag"]: h for h in exo["historical_integrations"]}
+    assert historical["tbccl-integration-v3"]["fork_revision"] == "4724b8bfa1ee3a58faa7832ddc0d6609eb1d6da0"
+    assert historical["tbccl-integration-v2"]["fork_revision"] == "d1497b28b89618172d273e70e9ac7992811635f5"
+    assert historical["tbccl-integration-v1"]["fork_revision"] == "1416807b46efd87c3601c69ce5784f51c9dd4c75"
+    for h in historical.values():
+        assert h["adapter_distribution"] == "exo-tbccl" and h["adapter_version"] == "0.3.0" and h["adapter_import_name"] == "exo_tbccl"
     for name in ("README.md", "docs/reference/compatibility.md", "docs/getting-started/install.md"):
         text = _read(*name.split("/"))
         assert exo["fork_tag"] in text, f"{name} does not name the exo fork tag"
         assert ("/mnt" + "/BigChonk") not in text and "has not been published" not in text and "not yet published" not in text
-    assert exo["fork_revision"] in _read("docs", "reference", "compatibility.md")
+    compat = _read("docs", "reference", "compatibility.md")
+    if exo.get("provisional") is True:
+        assert "provisional" in compat   # the commit may not be stated as final before the tag exists
+    else:
+        assert exo["fork_revision"] in compat
+    # the commit of a provisional pin stays out of the user-facing install pages
+    if exo.get("provisional") is True:
+        for name in ("README.md", "docs/getting-started/install.md"):
+            assert exo["fork_revision"] not in _read(*name.split("/")), name
+
+
+def test_the_former_distribution_is_named_correctly_and_never_as_an_exo_boltccl_wheel():
+    """exo-tbccl 0.3.0 is the wheel of the historical tags; no exo-boltccl 0.3.x wheel exists."""
+    for name in ("README.md", "docs/getting-started/install.md", "docs/reference/compatibility.md", "docs/guides/verify-active.md", "MAINTENANCE.md"):
+        text = _read(*name.split("/"))
+        assert not re.search(r"exo[-_]boltccl[ -]0\.[1-5]\.\d|exo_boltccl-0\.[1-5]\.\d", text), f"{name} names an exo-boltccl wheel older than 0.6.0"
+    install = _read("docs", "getting-started", "install.md")
+    assert "exo-tbccl" in install and "uv pip uninstall --python .venv/bin/python exo-tbccl" in install
+    assert "exo_tbccl-0.3.0-" in install   # the historical v1 wheel, under Legacy only
+    legacy = install[install.index("### Legacy"):]
+    assert "tbccl-integration-v1" in legacy and "Legacy" in install
+
+
+def test_pypi_is_described_as_planned_until_the_manifest_says_it_is_published():
+    manifest = json.loads(_read("compatibility.json"))
+    published = manifest["package"]["pypi_published"]
+    assert isinstance(published, bool)
+    if published:
+        return
+    pattern = re.compile(r"(?:uv\s+)?pip\s+install\b[^\n]*\bexo-boltccl\b(?![-=_./])(?!==)")
+    names = ["README.md", "RELEASE.md", "MAINTENANCE.md"] + sorted(p.relative_to(ROOT).as_posix() for p in Path(ROOT, "docs").rglob("*.md") if "validation" not in p.parts and "adr" not in p.parts)
+    for name in names:
+        lines = _read(*name.split("/")).splitlines()
+        for n, line in enumerate(lines):
+            if pattern.search(line) and "uninstall" not in line:
+                window = " ".join(lines[max(0, n - 6): n + 6]).lower()
+                assert any(w in window for w in ("planned", "not yet published", "after the first pypi publication", "after publication")), f"{name}:{n + 1} documents a PyPI install as available: {line.strip()}"
 
 
 def test_documented_wheel_urls_name_the_current_release():
@@ -98,7 +142,7 @@ def test_documented_wheel_urls_name_the_current_release():
     version = manifest["package"]["development_version"]
     for name in (("README.md",), ("docs", "getting-started", "install.md")):
         text = _read(*name)
-        urls = re.findall(r"https://github\.com/tensorsofthewall/exo-boltccl/releases/download/\S+?\.whl", text)
+        urls = [u for u in re.findall(r"https://github\.com/tensorsofthewall/exo-boltccl/releases/download/\S+?\.whl", text) if "/download/v0.3.0/exo_tbccl-0.3.0-" not in u]   # the historical exo-tbccl wheel of v1 is the only exception
         assert len(urls) >= 2, name
         for url in urls:
             assert f"/download/v{version}/exo_boltccl-{version}-cp313-cp313-" in url, url
@@ -110,13 +154,14 @@ def test_install_commands_default_to_the_extra_and_keep_the_legacy_wheel_path():
     for name in (("README.md",), ("docs", "getting-started", "install.md")):
         text = _read(*name)
         assert "<exo venv>" not in text, name
-        wheel_lines = [ln for ln in text.splitlines() if "uv pip install" in ln and "exo_boltccl-" in ln]
+        wheel_lines = [ln for ln in text.splitlines() if "uv pip install" in ln and ("exo_boltccl-" in ln or "exo_tbccl-" in ln)]
         assert wheel_lines
         for ln in wheel_lines:
             assert "--no-deps" in ln and "--python .venv/bin/python" in ln, ln
-        assert "tbccl-integration-v3" in text and "--extra boltccl" in text and "pending" not in text.lower()
-        assert "tbccl-integration-v1" in text and "Legacy" in text
-        assert "uv sync --inexact" in text or "--inexact" in text
+        assert "boltccl-integration-v4" in text and "--extra boltccl" in text and "pending" not in text.lower()
+        assert "--inexact" in text
+    install = _read("docs", "getting-started", "install.md")
+    assert "tbccl-integration-v1" in install and "Legacy" in install
 
 
 def test_two_host_guide_states_prerequisites_that_a_first_run_trips_over():

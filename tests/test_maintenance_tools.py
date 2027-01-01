@@ -366,7 +366,27 @@ class FrameworkPin(unittest.TestCase):
 
     def test_tag_resolving_elsewhere_fails_hard_whatever_the_release_state(self):
         self.assertIn(mc.INTEGRITY, self.pin_online(lambda r, t: "f" * 40))
-        self.assertIn(mc.INTEGRITY, self.pin_online(lambda r, t: None))
+        if not self.pin.get("provisional"):
+            self.assertIn(mc.INTEGRITY, self.pin_online(lambda r, t: None))
+
+    def test_provisional_pin_warns_about_a_missing_tag_and_never_about_a_wrong_one(self):
+        if self.key != "exo":
+            self.skipTest("exo pin only")
+        real = self.manifest
+        self.manifest = copy.deepcopy(real)
+        try:
+            self.manifest["frameworks"]["exo"]["provisional"] = True
+            self.assertEqual(self.offline(self.manifest), mc.OK)
+            codes = self.pin_online(lambda r, t: None)
+            self.assertIn(mc.WARNING, codes)
+            self.assertNotIn(mc.INTEGRITY, codes)
+            self.assertIn(mc.INTEGRITY, self.pin_online(lambda r, t: "f" * 40))   # an existing tag must match the record
+            self.manifest["frameworks"]["exo"]["provisional"] = "yes"
+            self.assertEqual(self.offline(self.manifest), mc.INTEGRITY)
+            self.manifest["frameworks"]["exo"]["provisional"] = False
+            self.assertIn(mc.INTEGRITY, self.pin_online(lambda r, t: None))
+        finally:
+            self.manifest = real
 
     def test_matching_tag_passes_and_unreachable_github_only_warns(self):
         self.assertNotIn(mc.INTEGRITY, self.pin_online(lambda r, t: self.sha))

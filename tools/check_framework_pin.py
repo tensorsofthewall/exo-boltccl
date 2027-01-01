@@ -34,8 +34,11 @@ def check_offline(manifest, rep):
     for key in ("fork_revision", "upstream_base"):
         if not mc.FULL_SHA.match(exo[key]):
             rep.add(mc.INTEGRITY, f"{key} is not a full 40-character SHA")
+    if "provisional" in exo and not isinstance(exo["provisional"], bool):
+        rep.add(mc.INTEGRITY, "frameworks.exo.provisional must be a boolean")
     if rep.worst() == mc.OK:
-        rep.ok(f"pin {exo['fork']}@{exo['fork_tag']} -> {exo['fork_revision'][:12]} (upstream base {exo['upstream_base'][:12]}) is well formed")
+        state = " (PROVISIONAL: the tag does not exist yet; re-record the revision when it is created)" if exo.get("provisional") is True else ""
+        rep.ok(f"pin {exo['fork']}@{exo['fork_tag']} -> {exo['fork_revision'][:12]} (upstream base {exo['upstream_base'][:12]}) is well formed{state}")
     return rep.worst() == mc.OK
 
 
@@ -47,7 +50,9 @@ def check_pin_online(manifest, rep):
     except mc.Network as e:
         rep.add(mc.WARNING, f"cannot reach GitHub for {exo['fork']}@{exo['fork_tag']} ({e})")
     else:
-        if got is None:
+        if got is None and exo.get("provisional") is True:
+            rep.add(mc.WARNING, f"{exo['fork']}@{exo['fork_tag']} does not exist yet (provisional pin); it must exist and be re-recorded before the release")
+        elif got is None:
             rep.add(mc.INTEGRITY, f"{exo['fork']}@{exo['fork_tag']} no longer exists")
         elif got != exo["fork_revision"]:
             rep.add(mc.INTEGRITY, f"{exo['fork']}@{exo['fork_tag']} resolves to {got}, recorded {exo['fork_revision']}")

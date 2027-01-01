@@ -15,9 +15,7 @@
   ],
   "exclude_reason": "Validation reports, decision records, the changelog page and the benchmark results page record what was true or measured for an earlier version and must keep those versions. They are not scanned for release URLs or artifact names.",
   "versions": {
-    "bundled_boltccl": "0.9.0",
-    "fork_extra_wheel": "0.3.0",
-    "fork_extra_bundled_boltccl": "0.6.0"
+    "bundled_boltccl": "0.9.0"
   },
   "statements": [
     {
@@ -33,30 +31,6 @@
       "describe": "README BoltCCL bundled in the current wheel"
     },
     {
-      "file": "README.md",
-      "find": "(?:BoltCCL|BoltCCL) (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) in the 0\\.3\\.0 wheel",
-      "expect": "version:fork_extra_bundled_boltccl",
-      "describe": "README BoltCCL bundled in the fork-installed wheel"
-    },
-    {
-      "file": "README.md",
-      "find": "The `boltccl` extra installs the (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) release wheel",
-      "expect": "version:fork_extra_wheel",
-      "describe": "README wheel installed by the fork's boltccl extra"
-    },
-    {
-      "file": "README.md",
-      "find": "# (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) \\(True, ''\\) with the boltccl extra",
-      "expect": "version:fork_extra_wheel",
-      "describe": "README expected version with the boltccl extra"
-    },
-    {
-      "file": "README.md",
-      "find": "; (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) \\(True, ''\\) after installing the 0\\.6\\.0 wheel",
-      "expect": "current",
-      "describe": "README expected version with the standalone wheel"
-    },
-    {
       "file": "docs/index.md",
       "find": "The current release is (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?)",
       "expect": "current",
@@ -70,39 +44,9 @@
     },
     {
       "file": "docs/getting-started/install.md",
-      "find": "resolved to the published (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) release wheel",
-      "expect": "version:fork_extra_wheel",
-      "describe": "installation page wheel installed by the fork's boltccl extra"
-    },
-    {
-      "file": "docs/getting-started/install.md",
-      "find": "installs exactly one extra package \\(`exo-boltccl (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?)`",
-      "expect": "version:fork_extra_wheel",
-      "describe": "installation page package installed by the boltccl extra"
-    },
-    {
-      "file": "docs/getting-started/install.md",
-      "find": "# (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) \\(True, ''\\) for the 0\\.6\\.0 wheel",
-      "expect": "current",
-      "describe": "expected version of the standalone wheel"
-    },
-    {
-      "file": "docs/getting-started/install.md",
-      "find": "; (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) \\(True, ''\\) with the boltccl extra",
-      "expect": "version:fork_extra_wheel",
-      "describe": "expected version with the boltccl extra"
-    },
-    {
-      "file": "docs/getting-started/install.md",
       "find": "The 0\\.6\\.0 wheel bundles (?:BoltCCL|BoltCCL) (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?)",
       "expect": "version:bundled_boltccl",
       "describe": "installation page BoltCCL bundled in the current wheel"
-    },
-    {
-      "file": "docs/guides/verify-active.md",
-      "find": "# (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) \\(True, ''\\) with the boltccl extra",
-      "expect": "version:fork_extra_wheel",
-      "describe": "verify page expected version with the boltccl extra"
     },
     {
       "file": "docs/reference/compatibility.md",
@@ -127,7 +71,52 @@
       "find": "(?:BoltCCL|BoltCCL) (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) bundled",
       "expect": "version:bundled_boltccl",
       "describe": "MAINTENANCE bundled BoltCCL"
+    },
+    {
+      "file": "README.md",
+      "find": "tag's `boltccl` extra pins `exo-boltccl==(?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?)`",
+      "expect": "current",
+      "describe": "README version pinned by the fork's boltccl extra"
+    },
+    {
+      "file": "README.md",
+      "find": "# (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) \\(True, ''\\)",
+      "expect": "current",
+      "describe": "README expected version of the import check"
+    },
+    {
+      "file": "docs/getting-started/install.md",
+      "find": "declares `exo-boltccl` as an optional dependency \\(`boltccl` extra\\): `exo-boltccl==(?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?)`",
+      "expect": "current",
+      "describe": "installation page version pinned by the fork's boltccl extra"
+    },
+    {
+      "file": "docs/getting-started/install.md",
+      "find": "installs exactly one extra package \\(`exo-boltccl (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?)`",
+      "expect": "current",
+      "describe": "installation page package installed by the boltccl extra"
+    },
+    {
+      "file": "docs/getting-started/install.md",
+      "find": "# (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) \\(True, ''\\)",
+      "expect": "current",
+      "describe": "installation page expected version of the import check"
+    },
+    {
+      "file": "docs/guides/verify-active.md",
+      "find": "# (?P<v>\\d+\\.\\d+\\.\\d+(?:rc\\d+)?) \\(True, ''\\)",
+      "expect": "current",
+      "describe": "verify page expected version"
     }
   ],
-  "allow": []
+  "allow": [
+    {
+      "file": "docs/getting-started/install.md",
+      "line": "/download/v0\\.3\\.0/exo_tbccl-0\\.3\\.0-",
+      "versions": [
+        "0.3.0"
+      ],
+      "reason": "the historical tbccl-integration-v1 install uses the former distribution exo-tbccl 0.3.0, which is a different release than the current one"
+    }
+  ]
 }
