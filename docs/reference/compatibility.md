@@ -34,7 +34,7 @@ The tag has an optional `boltccl` dependency extra that pins `exo-boltccl==0.6.0
 
 ## MLX versions
 
-MLX changed how a Metal array is exported through DLPack between its 0.32.0 development builds and the 0.32.4 development build that upstream exo now pins on macOS: the older builds put the buffer's CPU-visible address in `data`, the newer ones the `id<MTLBuffer>` handle (DLPack's own convention) with the array's offset in `byte_offset`. exo-boltccl 0.2 era code read the handle as an address, which crashed the ranks with SIGSEGV/SIGBUS. The bridge now establishes the convention once per process with an exact-content probe and refuses an export it cannot interpret; it works with both. Validated: macOS MLX `0.32.4.dev20261013+0e3ff3643` (exo's pin) and `0.32.0.dev20261004+cc3f3e60` (the earlier pin), Linux CUDA MLX 0.32.0.
+MLX changed how a Metal array is exported through DLPack between its 0.32.0 development builds and the 0.32.4 development build that the earlier fork tags pinned on macOS (`boltccl-integration-v4` pins the MLX revision `36969c09`, which has not been validated here): the older builds put the buffer's CPU-visible address in `data`, the newer ones the `id<MTLBuffer>` handle (DLPack's own convention) with the array's offset in `byte_offset`. exo-boltccl 0.2 era code read the handle as an address, which crashed the ranks with SIGSEGV/SIGBUS. The bridge now establishes the convention once per process with an exact-content probe and refuses an export it cannot interpret; it works with both. Validated: macOS MLX `0.32.4.dev20261013+0e3ff3643` (the pin of the earlier fork tags) and `0.32.0.dev20261004+cc3f3e60` (an older pin), Linux CUDA MLX 0.32.0.
 
 ## Validated configurations
 

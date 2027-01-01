@@ -20,8 +20,8 @@
     "mlx": {
       "validated": [
         "0.32.0 (linux cuda)",
-        "0.32.4.dev20261013+0e3ff3643 (macos, exo's pin)",
-        "0.32.0.dev20261004+cc3f3e60 (macos, earlier pin)"
+        "0.32.4.dev20261013+0e3ff3643 (macos, the pin of the earlier fork tags; boltccl-integration-v4 pins MLX 36969c09 on macOS, which is not recorded as validated here)",
+        "0.32.0.dev20261004+cc3f3e60 (macos, older pin)"
       ]
     },
     "exo": {

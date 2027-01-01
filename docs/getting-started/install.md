@@ -44,7 +44,7 @@ uv sync --no-dev --locked --extra mlx --extra boltccl            # macOS arm64, 
 uv run --no-sync python -c "import exo_boltccl; print(exo_boltccl.__version__, exo_boltccl.core_info())"
 ```
 
-Run it on **every** node. It installs exactly one extra package (`exo-boltccl 0.6.0`) compared with the same sync without `--extra boltccl`, keeps it across a repeated sync, and leaves the MLX and PyTorch pins unchanged. On macOS the first sync builds MLX from its pinned git revision (Xcode and the Metal toolchain are needed, and it takes several minutes). On any other platform (for example Linux aarch64 or Intel macOS) no adapter wheel exists, the extra installs nothing, and the diagnostic is `exo_boltccl is not installed (No module named 'exo_boltccl')`; selecting `MlxBoltccl` fails placement with `MlxBoltccl requires the optional exo-boltccl package: <that reason>`. The supported integration was qualified on a Mac Metal host and a Linux CUDA host over Thunderbolt 4; see [validated configurations](../project/validated-configurations.md).
+Run it on **every** node. It installs exactly one extra package (`exo-boltccl 0.6.0`) compared with the same sync without `--extra boltccl`, keeps it across a repeated sync, and leaves the MLX and PyTorch pins unchanged. On macOS the first sync builds MLX from its pinned git revision (Xcode and the Metal toolchain are needed, and it takes several minutes). On any other platform (for example Linux aarch64 or Intel macOS) no adapter wheel exists, the extra installs nothing, and the diagnostic is `exo_boltccl is not installed (No module named 'exo_boltccl')`; selecting `MlxBoltccl` fails placement with `MlxBoltccl requires the optional exo-boltccl package: <that reason>`. The earlier tags were qualified on a Mac Metal host and a Linux CUDA host over Thunderbolt 4 (see [validated configurations](../project/validated-configurations.md)); no hardware run of `boltccl-integration-v4` with this wheel is recorded in that list yet.
 
 ### Installing the wheel by hand
 
@@ -61,7 +61,7 @@ uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsoft
 
 ### Planned: PyPI
 
-A PyPI release of exo-boltccl is planned but has not been made: `uv pip install exo-boltccl` is available only after the first PyPI publication, and this page will say so when it happens. Even then the wheel is an adapter for exo: a plain `pip install exo-boltccl` into an environment without the exo fork has nothing to attach to (`exo_boltccl.is_available()` reports what is missing, and importing needs MLX). It does not replace the fork tag; use the extra above. Maintainers: see [RELEASE.md](https://github.com/tensorsofthewall/exo-boltccl/blob/main/RELEASE.md).
+A PyPI release of exo-boltccl is planned but has not been made: `uv pip install exo-boltccl` is available only after the first PyPI publication, and this page will say so when it happens. Even then the wheel is an adapter for exo and declares no dependencies (exo comes from the fork, MLX from exo's environment): installed into an environment without them it still imports, and `exo_boltccl.is_available()` returns `(True, '')` because it checks only the native binding and the BoltCCL C ABI, so that result does not mean exo or MLX is present. It does not replace the fork tag; use the extra above. Maintainers: see [RELEASE.md](https://github.com/tensorsofthewall/exo-boltccl/blob/main/RELEASE.md).
 
 ### Legacy: the tbccl-integration tags and exo-tbccl 0.3.0
 
