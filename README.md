@@ -118,6 +118,10 @@ Pipeline sharding and text generation only; one address per node; the exo integr
 
 exo-boltccl is licensed under the Apache License, Version 2.0 (see `LICENSE`). Copyright 2026 Sandesh Bharadwaj.
 
+## Acknowledgements
+
+Zhaofeng Li's [tb4-rdma-enabler](https://github.com/zhaofengli/tb4-rdma-enabler) made RDMA over Thunderbolt 4 on Macs possible to try; the [macOS RDMA guide](https://boltccl.tensorsofthewall.com/projects/rdma/en/latest/MACOS_RDMA.html) documents the procedure behind the optional native transport of this adapter.
+
 ## Independence
 
 exo-boltccl is an independent project. It is not affiliated with, sponsored by or endorsed by exo labs or the exo project. exo, MLX, CUDA, Metal and other product and company names mentioned here are trademarks of their respective owners. See [Branding and independence](docs/project/branding.md).
