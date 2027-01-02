@@ -14,7 +14,7 @@ MLX is a run-time dependency supplied by exo's environment (MIT licensed); exo-b
 
 ## Static linking of libboltccl
 
-The compiled extension links the installed BoltCCL C ABI static library (`BoltCCL::boltccl_c`) into itself. A wheel therefore redistributes BoltCCL code. BoltCCL and exo-boltccl are both Apache-2.0 with the same copyright holder, so the wheel's `LICENSE` file covers both and no additional notice is required for the embedded BoltCCL code.
+The compiled extension links the installed BoltCCL C ABI static library (`BoltCCL::boltccl_c`) into itself. A wheel therefore redistributes BoltCCL code. BoltCCL and exo-boltccl are both Apache-2.0 with the same copyright holder, so the wheel's `LICENSE` file covers both and no additional notice is required for the embedded BoltCCL code. The Linux CUDA wheel also contains NVIDIA's static CUDA runtime (`libcudart_static.a`), linked into the same extension: Attachment A of the NVIDIA CUDA Toolkit licence agreement lists it as distributable and asks for no notice file, on condition that the software adds material functionality and is distributed on terms consistent with that agreement. No NVIDIA file is shipped separately.
 
 ## Notices
 
