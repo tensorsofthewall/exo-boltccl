@@ -12,12 +12,13 @@ exo-boltccl is an optional package that lets [exo](https://github.com/exo-explor
 **Release.** The current release is 0.6.0 (BoltCCL C ABI 2 / wire protocol 4, MLX 0.32), which bundles BoltCCL 0.9.0, carries a native-capable core beside the TCP-only one and is the renamed exo-boltccl. It is experimental.
 ```
 
-<nav class="tb-eco" aria-label="BoltCCL ecosystem: the four documentation sites">
+<nav class="tb-eco" aria-label="BoltCCL ecosystem: the five documentation sites">
 <ul>
 <li class="tb-boltccl"><a href="https://boltccl.tensorsofthewall.com/en/latest/"><span class="tb-eco-name">boltccl</span><span class="tb-eco-role">native runtime</span></a></li>
 <li class="tb-torch"><a href="https://boltccl.tensorsofthewall.com/projects/torch/en/latest/"><span class="tb-eco-name">torch-boltccl</span><span class="tb-eco-role">PyTorch backend</span></a></li>
 <li class="tb-vllm"><a href="https://boltccl.tensorsofthewall.com/projects/vllm/en/latest/"><span class="tb-eco-name">vllm-boltccl</span><span class="tb-eco-role">vLLM integration</span></a></li>
 <li class="tb-exo" aria-current="page"><span><span class="tb-eco-name">exo-boltccl</span><span class="tb-eco-role">exo integration</span><span class="tb-eco-here">This site</span></span></li>
+<li class="tb-rdma"><a href="https://boltccl.tensorsofthewall.com/projects/rdma/en/latest/"><span class="tb-eco-name">thunderbolt-rdma</span><span class="tb-eco-role">Linux driver</span></a></li>
 </ul>
 </nav>
 
